@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Dominio - Strategia</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#0b1422;color:#e8f0ff;font:13px system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+#app{display:flex;flex-direction:column;height:100%;height:100dvh;max-width:560px;margin:0 auto;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+#top{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:4px;background:#101c30}
+.res{background:#182740;border-radius:7px;padding:3px 5px;white-space:nowrap;font-weight:700}
+.res small{display:block;font-weight:400;color:#8ea6c8;font-size:10px}
+.pos{color:#7ee08a}.neg{color:#ff7a7a}
+#mapw{flex:1;min-height:0;position:relative}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#nav{position:absolute;right:6px;top:6px;display:flex;flex-direction:column;gap:5px}
+#toast{position:absolute;left:8px;right:56px;top:6px;background:rgba(8,16,30,.9);border:1px solid #4aa8ff;border-radius:8px;padding:6px 9px;display:none;pointer-events:none}
+button{font:600 13px system-ui,sans-serif;color:#e8f0ff;background:#22385c;border:1px solid #3d5f94;border-radius:9px;padding:8px 10px;min-height:36px}
+button:disabled{opacity:.4}
+button.on{background:#4aa8ff;color:#06101f}
+#nav button{width:42px;height:42px;padding:0;font-size:19px;background:rgba(24,39,64,.92)}
+#panel{height:34%;min-height:190px;display:flex;flex-direction:column;background:#101c30;border-top:2px solid #2d4a78}
+#tabs{display:flex;gap:3px;padding:4px}
+#tabs button{flex:1;padding:5px 0;font-size:11.5px;min-width:0}
+.sel{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}.sel button{flex:1;padding:5px 4px;font-size:12px}
+#body{flex:1;overflow-y:auto;padding:2px 8px 8px;touch-action:pan-y}
+#end{margin:4px;background:#d89a20;border-color:#ffd060;color:#1a1000;font-size:15px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid #203252}
+.row span{flex:1 1 130px}
+.acts{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+h3{font-size:14px;margin:4px 0;color:#ffd878}
+p{color:#b4c6e2;margin:3px 0;line-height:1.35}
+textarea{width:100%;height:54px;margin-top:6px;background:#0b1422;color:#cfe;border:1px solid #3d5f94;border-radius:8px;font-size:11px;user-select:text;-webkit-user-select:text}
+#toast{z-index:9;top:auto;bottom:70px}
+#war{position:absolute;inset:0;background:#0d1828;z-index:5;display:none;flex-direction:column;overflow-y:auto;padding:4px 8px}
+#wc{width:100%;flex:none}
+#app{position:relative}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="toast"></div>
+  <div id="top"></div>
+  <div id="mapw">
+    <canvas id="c"></canvas>
+    <div id="nav"><button id="up" title="Su">▲</button><button id="home" title="La mia città">⌂</button><button id="dn" title="Giù">▼</button></div>
+  </div>
+  <div id="war"><div id="wh"></div><canvas id="wc"></canvas><div id="wf"></div></div>
+  <div id="panel">
+    <div id="tabs"></div>
+    <div id="body"></div>
+    <button id="end">Fine giornata ▶</button>
+  </div>
+</div>
+<script>
+'use strict';
+const COLS=12,ROWS=150,SAVE='dominio_save_v1',HOME={c:5,r:140};
+const $=id=>document.getElementById(id);
+
+/* ---------- DATI ---------- */
+const B={
+ muni:{n:'Municipio',jobs:4,d:'Sede del governo. 4 impiegati, 4 monete ciascuno.'},
+ casa:{n:'Casa',jobs:0,cost:{m:100,w:30},d:'Alloggi per 12 abitanti.'},
+ fatt:{n:'Fattoria',jobs:6,cost:{m:150,w:30},d:'6 cibo per lavoratore (9 su terra fertile).'},
+ alle:{n:'Allevamento',jobs:4,cost:{m:180,w:40},d:'5 cibo e 2 monete per lavoratore.'},
+ segh:{n:'Segheria',jobs:5,cost:{m:150},d:'3 legno per lavoratore. Solo su foresta.'},
+ mini:{n:'Miniera',jobs:5,cost:{m:250,w:50},d:'2 metallo per lavoratore. Solo su giacimento.'},
+ fabb:{n:'Fabbrica',jobs:8,cost:{m:350,w:60,f:30},d:'Ogni lavoratore trasforma 1 legno + 1 metallo in 2 merci.'},
+ merc:{n:'Mercato',jobs:5,cost:{m:250,w:50},d:'Ogni addetto rende 2 monete e vende fino a 3 merci a 10.'},
+ scuo:{n:'Scuola',jobs:3,cost:{m:300,w:50,f:10},d:'+5% produzione se al completo (massimo +20%).'},
+ ospe:{n:'Ospedale',jobs:4,cost:{m:400,w:60,f:20},d:'Più nascite se ha personale (contano fino a 3).'},
+ case:{n:'Caserma',jobs:0,cost:{m:300,w:50,f:30},d:'Permette di arruolare 20 soldati.'}
+};
+const RES={m:'monete',c:'cibo',w:'legno',f:'metallo',g:'merci'};
+const TERR={p:'Pianura',t:'Terra fertile',w:'Foresta',h:'Montagna',o:'Giacimento di metallo',a:'Acqua'};
+const RIVALS=[{n:'Ferralta',c:6,r:104,col:'#e0564a'},{n:'Portoverde',c:4,r:62,col:'#b06ae0'},{n:'Nivaria',c:6,r:16,col:'#e8a030'},{n:'Solmare',c:3,r:122,col:'#3ac0b0'},{n:'Montebruno',c:8,r:84,col:'#c08a50'},{n:'Aurelia',c:5,r:40,col:'#7ab030'}];
+
+/* ---------- MAPPA ---------- */
+const key=(c,r)=>c+','+r;
+const inMap=(c,r)=>c>=0&&c<COLS&&r>=0&&r<ROWS;
+const neigh=(c,r)=>(r&1?[[-1,0],[1,0],[0,-1],[1,-1],[0,1],[1,1]]:[[-1,0],[1,0],[-1,-1],[0,-1],[-1,1],[0,1]]).map(d=>[c+d[0],r+d[1]]).filter(p=>inMap(...p));
+const hash=(a,b,s)=>{let h=Math.imul(a+1,374761393)^Math.imul(b+1,668265263)^Math.imul(s|0,1274126177);h=Math.imul(h^(h>>>13),1103515245);return((h^(h>>>16))>>>0)/4294967296};
+let S,map,sel=null,tab='casella';
+
+const START=[[0,0,'muni'],[-1,0,'casa'],[1,0,'casa'],[0,-1,'casa'],[1,-1,'casa'],[-1,1,'fatt'],[0,1,'fatt'],[-2,0,'segh'],[2,0,'merc']];
+
+function genMap(seed){
+  const m={};
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+    const x=hash(c>>1,r>>1,seed)*.6+hash(c,r,seed+7)*.4;
+    let t=x<.27?'w':x>.76?'h':hash(c,r,seed+3)<.18?'t':'p';
+    if(t==='h'&&hash(c,r,seed+9)<.4)t='o';
+    if(r%36===30){const gap=2+Math.floor(hash(r,1,seed)*8);if(c!==gap&&c!==gap+1)t='a'}
+    m[key(c,r)]=t;
+  }
+  for(const p of [HOME,...RIVALS]){
+    let ring=[[p.c,p.r]];const seen=new Set([key(p.c,p.r)]);
+    for(let d=0;d<3;d++){const nx=[];for(const q of ring){m[key(...q)]='p';for(const n of neigh(...q))if(!seen.has(key(...n))){seen.add(key(...n));nx.push(n)}}ring=nx}
+  }
+  // risorse garantite vicino alla città
+  m[key(HOME.c-2,HOME.r)]='w';m[key(HOME.c-2,HOME.r-1)]='w';m[key(HOME.c+3,HOME.r)]='o';m[key(HOME.c,HOME.r+1)]='t';
+  return m;
+}
+
+
+/* ---------- COMMERCIO E RIVALI (fase 2) ---------- */
+const GOODS={c:{n:'Cibo',p:3,t:300},w:{n:'Legno',p:5,t:200},f:{n:'Metallo',p:9,t:150},g:{n:'Merci',p:15,t:100}};
+/* prod: variazione giornaliera delle scorte (negativa = la città consuma e paga bene) */
+const TRAIT=[
+ {days:2,prod:{c:-9,w:0,f:9,g:-3},d:'Città mineraria: ricca di metallo, ha fame.'},
+ {days:3,prod:{c:11,w:-6,f:-5,g:3},d:'Porto agricolo: tanto cibo, cerca legno e metallo.'},
+ {days:4,prod:{c:-5,w:10,f:0,g:-6},d:'Città del nord: molto legno, vuole merci.'},
+ {days:1,prod:{c:4,w:3,f:-4,g:-2},d:'Villaggio costiero: vicino e pacifico, cerca metallo.'},
+ {days:3,prod:{c:-4,w:5,f:6,g:-4},d:'Fortezza di montagna: metallo e legno, poco cibo.'},
+ {days:5,prod:{c:8,w:-3,f:-3,g:5},d:'Capitale lontana: ricca di cibo e merci, paga bene.'}];
+const newRivals=()=>[[60,2500,12,{c:90,w:200,f:340,g:60}],[75,3500,8,{c:520,w:70,f:50,g:140}],[55,4000,18,{c:150,w:400,f:150,g:20}],[40,1500,6,{c:200,w:150,f:60,g:80}],[70,3000,14,{c:60,w:200,f:250,g:40}],[90,4500,16,{c:400,w:80,f:90,g:200}]]
+  .map(x=>({pop:x[0],m:x[1],sol:x[2],rel:50,st:x[3]}));
+function migrate(){if(!S.riv){S.riv=newRivals();S.car=[];S.offer=null;log('Nuovo: ora puoi commerciare con le altre città.')}if(S.riv.length<RIVALS.length)S.riv.push(...newRivals().slice(S.riv.length));migrateWar();S.units??=[];S.uid??=1;delete S.scout;S.raid=null;if(S.war&&!S.war.bat&&!S.war.won)S.war=null;S.riv.forEach((_,i)=>syncRival(i));S.diff??=1;S.goals??=[]}
+const price=(i,res)=>GOODS[res].p*Math.max(.5,Math.min(1.9,1.9-S.riv[i].st[res]/GOODS[res].t*.9));
+const sellVal=(i,res,q)=>Math.floor(price(i,res)*q*(.85+S.riv[i].rel/400));
+const buyVal=(i,res,q)=>Math.ceil(price(i,res)*q*(1.35-S.riv[i].rel/400));
+const awaySellers=()=>(S.car||[]).reduce((a,v)=>a+v.sellers,0);
+const awayGuards=()=>(S.car||[]).reduce((a,v)=>a+v.guards,0)+warSol()+garrisons()+5*(S.units||[]).length;
+const homeSol=()=>S.sol-awayGuards();
+const sellersFor=q=>Math.ceil(q/20);
+const risk=(days,guards)=>Math.max(.01,.04+days*.025-guards*.012);
+const T={to:0,mode:'sell',res:'c',q:40,guards:0};
+function tradeCheck(){
+  const rv=S.riv[T.to];
+  if(!count('merc'))return'Serve un mercato.';
+  if(S.war&&S.war.i===T.to)return'Sei in guerra con questa città.';
+  if(rv.rel<20&&!rv.status)return'Rapporti troppo tesi: invia un dono.';
+  if(S.car.length>=3)return'Hai già 3 carovane in viaggio.';
+  if(idle()<sellersFor(T.q))return'Servono '+sellersFor(T.q)+' cittadini liberi.';
+  if(homeSol()<T.guards)return'Non hai abbastanza soldati per la scorta.';
+  if(T.mode==='sell'){if(S[T.res]<T.q)return'Merce insufficiente in magazzino.';if(rv.m<sellVal(T.to,T.res,T.q))return'La città non ha abbastanza denaro.'}
+  else{if(rv.st[T.res]<T.q)return'La città non ha scorte sufficienti.';if(S.m<buyVal(T.to,T.res,T.q))return'Monete insufficienti.'}
+  return'';
+}
+function sendCaravan(){
+  if(tradeCheck())return;
+  const{to,mode,res,q,guards}=T,rv=S.riv[to];
+  const money=mode==='sell'?sellVal(to,res,q):buyVal(to,res,q);
+  if(mode==='sell')S[res]-=q;else{S.m-=money;rv.m+=money;rv.st[res]-=q}
+  S.car.push({to,mode,res,q,money,guards,sellers:sellersFor(q),left:TRAIT[to].days,back:false});
+  log('Carovana per '+RIVALS[to].n+': '+(mode==='sell'?'vendita':'acquisto')+' di '+q+' '+RES[res]+'.');
+}
+function ambush(v){
+  if(Math.random()>=risk(TRAIT[v.to].days,v.guards))return;
+  if(Math.random()<v.guards/(v.guards+5)){log('La scorta respinge i banditi sulla via di '+RIVALS[v.to].n+'.');return}
+  const carrying=v.mode==='sell'?(v.back?'money':'q'):(v.back?'q':'money');
+  if(v.mode==='buy'&&!v.back)return;  // all'andata di un acquisto non c'è carico
+  v[carrying]=Math.floor(v[carrying]/2);
+  if(carrying==='q'&&v.mode==='sell')v.money=Math.floor(v.money/2);
+  log('Assalto! La carovana di '+RIVALS[v.to].n+' perde metà del carico.');
+}
+function caravansTurn(){
+  for(const v of S.car){
+    ambush(v);v.left--;
+    if(v.left>0)continue;
+    const rv=S.riv[v.to],name=RIVALS[v.to].n;
+    if(!v.back){
+      if(v.mode==='sell'){v.money=Math.min(v.money,Math.floor(rv.m));rv.m-=v.money;rv.st[v.res]+=v.q}
+      v.back=true;v.left=TRAIT[v.to].days;
+    }else{
+      if(v.mode==='sell'){S.m+=v.money;log('Rientrata da '+name+': +'+v.money+' monete.')}
+      else{S[v.res]+=v.q;log('Rientrata da '+name+': +'+v.q+' '+RES[v.res]+'.')}
+      rv.rel=Math.min(100,rv.rel+4);v.done=true;
+    }
+  }
+  S.car=S.car.filter(v=>!v.done);
+}
+function rivalsTurn(){
+  S.riv.forEach((rv,i)=>{
+    for(const p in GOODS)rv.st[p]=Math.max(10,Math.min(GOODS[p].t*2.5,rv.st[p]+TRAIT[i].prod[p]));
+    rv.m=Math.min(15000,rv.m+Math.floor(rv.pop*.8));
+    if(rv.pop<250&&Math.random()<.3)rv.pop++;
+    if(rv.sol<rv.pop*.35&&rv.m>200&&Math.random()<(i===0?.3:.12)*diff().grow){rv.sol++;rv.m-=40}
+    if(rv.rel>50&&Math.random()<.1)rv.rel--;else if(rv.rel<50&&Math.random()<.15)rv.rel++;
+  });
+  if(S.offer&&S.turn>=S.offer.until)S.offer=null;
+  if(!S.offer&&Math.random()<.14){
+    const to=Math.floor(Math.random()*RIVALS.length),res=Object.keys(GOODS).sort((a,b)=>price(to,b)/GOODS[b].p-price(to,a)/GOODS[a].p)[0];
+    S.offer={to,res,q:40,money:Math.ceil(GOODS[res].p*40*2.2),until:S.turn+4};
+    log(RIVALS[to].n+' chiede con urgenza 40 '+RES[res]+' e paga bene (vedi Scambi).');
+  }
+  if(Math.random()<.05){
+    const a=Math.floor(Math.random()*RIVALS.length),b=(a+1)%RIVALS.length;
+    if(Math.random()<.5){S.riv[a].m+=300;S.riv[b].m+=300;log('Notizie: '+RIVALS[a].n+' e '+RIVALS[b].n+' firmano un accordo commerciale.')}
+    else log('Notizie: '+RIVALS[a].n+' rinforza le difese al confine con '+RIVALS[b].n+'.'),S.riv[a].sol+=3;
+  }
+}
+const canAlly=i=>{const r=S.riv[i];return r.status===''&&r.rel>=80&&S.m>=400&&!S.raid&&!(S.war&&S.war.i===i)};
+const allyBtn=i=>btn('ally',S.riv[i].status==='ally'?'Alleata ✔':'Alleanza (400)',i,!canAlly(i));
+const mood=r=>r<20?'Ostile':r<40?'Fredda':r<65?'Neutrale':r<85?'Cordiale':'Amica';
+function viewTrade(){
+  const rv=S.riv[T.to],err=tradeCheck(),days=TRAIT[T.to].days;
+  const opts=(k,list)=>`<div class="sel">${list.map(([v,l])=>`<button data-a="set" data-v="${k}:${v}" class="${String(T[k])===String(v)?'on':''}">${l}</button>`).join('')}</div>`;
+  let h='<h3>Commercio</h3>';
+  const o=S.offer;
+  if(o)h+=`<p>⭐ <b>Richiesta di ${RIVALS[o.to].n}</b>: ${o.q} ${RES[o.res]} per ${o.money} monete (scade tra ${o.until-S.turn} g.).</p><div class="acts">${btn('offer','Accetta e invia','',S[o.res]<o.q||idle()<2||S.car.length>=3||!count('merc'))}</div>`;
+  h+=opts('to',RIVALS.map((p,i)=>[i,p.n]));
+  h+=`<p>${TRAIT[T.to].d}<br>Rapporti: <b>${mood(rv.rel)}</b> (${rv.rel}/100) · Viaggio: ${days} giorni andata, ${days} ritorno<br>Abitanti ${rv.pop} · Soldati ${rv.sol}</p>`;
+  h+=opts('mode',[['sell','Vendi'],['buy','Compra']]);
+  h+=opts('res',Object.keys(GOODS).map(p=>[p,`${GOODS[p].n}<br><small>${(T.mode==='sell'?sellVal(T.to,p,40):buyVal(T.to,p,40))} /40</small>`]));
+  h+=opts('q',[20,40,60,100].map(n=>[n,n+' unità']));
+  h+=opts('guards',[0,3,6,10].map(n=>[n,n?'Scorta '+n:'No scorta']));
+  h+=`<p>${T.mode==='sell'?'Incasso previsto':'Costo'}: <b>${T.mode==='sell'?sellVal(T.to,T.res,T.q):buyVal(T.to,T.res,T.q)} monete</b> · Venditori: ${sellersFor(T.q)} · Rischio assalto: ${Math.round(risk(days,T.guards)*100)}% al giorno</p>`;
+  if(err)h+=`<p class="neg">${err}</p>`;
+  h+=`<div class="acts">${btn('send','Invia carovana','',!!err)}${btn('gift','Dono (150 monete)','',S.m<150||rv.rel>=100)}</div>`;
+  if(S.car.length)h+='<h3>In viaggio</h3>'+S.car.map(v=>`<p>🚚 ${RIVALS[v.to].n}: ${v.mode==='sell'?'vende':'compra'} ${v.q} ${RES[v.res]}, ${v.back?'ritorno':'andata'}, ancora ${v.left} g.</p>`).join('');
+  return h;
+}
+function drawCaravans(){
+  S.car.forEach((v,i)=>{
+    const days=TRAIT[v.to].days,done=(days-v.left+.5)/(days+.5),f=v.back?1-done:done;
+    const a=pos(HOME.c,HOME.r),p=RIVALS[v.to],b=pos(p.c,p.r);
+    const x=a[0]+(b[0]-a[0])*f+(i-1)*10,y=a[1]+(b[1]-a[1])*f-camY;
+    if(y<-30||y>H+30)return;
+    g.save();g.translate(x,y);g.scale(R/14,R/14);
+    oval(1,5,10,2.5,'rgba(0,0,0,.35)');box(-8,-5,11,8,'#f0e6c8');box(3,-2,5,5,p.col);oval(-5,4,2,2,'#222');oval(4,4,2,2,'#222');
+    g.restore();
+  });
+}
+
+/* ---------- STATO E SALVATAGGIO ---------- */
+function newGame(){
+  S={v:1,seed:Math.floor(Math.random()*1e9),turn:1,m:1000,c:150,w:120,f:40,g:0,pop:40,sol:0,xp:0,birth:0,own:{},b:{},log:[],riv:newRivals(),car:[],offer:null};
+  migrateWar();S.units=[];S.uid=1;S.diff=1;S.goals=[];S.riv.forEach((_,i)=>syncRival(i));
+  map=genMap(S.seed);
+  for(const [dc,dr,t] of START){const k=key(HOME.c+dc,HOME.r+dr);S.own[k]=1;S.b[k]={t,w:0};if(t==='fatt')map[k]=map[k]==='t'?'t':'p'}
+  for(const k in S.b)for(const n of neigh(...k.split(',').map(Number)))if(!rivalAt(...n))S.own[key(...n)]=1;
+  autoAssign();
+  log('Benvenuto, Governatore. La città è tua.');
+}
+function validWar(s){
+  const int=x=>Number.isInteger(x)&&x>=0,idx=i=>Number.isInteger(i)&&i>=0&&i<RIVALS.length;
+  if(s.riv&&!s.riv.every(r=>r.status===undefined||(Object.hasOwn(STATUS,r.status)&&['gar','taken','takenPop'].every(p=>int(r[p])))))return false;
+  if(s.raid&&!(idx(s.raid.i)&&int(s.raid.left)))return false;
+  const w=s.war;if(!w)return true;
+  if(!((w.truce===undefined||int(w.truce))&&idx(w.i)&&int(w.n)&&int(w.left)&&Array.isArray(w.sq)&&w.sq.every(t=>Object.hasOwn(U,t))))return false;
+  const b=w.bat;return !b||(!!b.ter&&int(b.round)&&Array.isArray(b.mor)&&b.mor.every(int)&&Array.isArray(b.n0)&&Object.hasOwn(TACT,b.tact)&&(!b.act||(int(b.act.i)&&int(b.act.used)&&b.act.i<b.units.length))&&typeof b.msg==='string'&&
+    Array.isArray(b.units)&&b.units.every(u=>Object.hasOwn(U,u.t)&&['hp','c','r','side'].every(p=>int(u[p]))));
+}
+function valid(s){
+  const num=x=>Number.isFinite(x)&&x>=0;
+  return !!s&&s.v===1&&validWar(s)&&(s.diff===undefined||[0,1,2].includes(s.diff))&&(s.goals===undefined||Array.isArray(s.goals))&&['seed','turn','m','c','w','f','g','pop','sol','xp','birth'].every(p=>num(s[p]))&&
+    !!s.own&&!!s.b&&Array.isArray(s.log)&&Object.values(s.b).every(b=>b&&Object.hasOwn(B,b.t)&&num(b.w))&&
+    (s.riv===undefined||(Array.isArray(s.riv)&&(s.riv.length===3||s.riv.length===RIVALS.length)&&s.riv.every(r=>r&&['pop','m','sol','rel'].every(p=>num(r[p]))&&r.st&&Object.keys(GOODS).every(p=>num(r.st[p])))&&
+    Array.isArray(s.car)&&s.car.every(v=>v&&(v.to>=0&&v.to<RIVALS.length)&&Object.hasOwn(GOODS,v.res)&&['q','money','guards','sellers','left'].every(p=>num(v[p])))&&
+    (!s.offer||((s.offer.to>=0&&s.offer.to<RIVALS.length)&&Object.hasOwn(GOODS,s.offer.res)&&['q','money','until'].every(p=>num(s.offer[p]))))));
+}
+function save(){try{localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){toast('Salvataggio non disponibile: usa il codice di backup nel Menu.')}}
+function load(){
+  try{const s=JSON.parse(localStorage.getItem(SAVE));if(valid(s)){S=s;map=genMap(S.seed);migrate();return true}}catch(e){}
+  return false;
+}
+function log(t){S.log.unshift('G'+S.turn+': '+t);S.log.length=Math.min(S.log.length,60)}
+
+/* ---------- MOTORE ECONOMICO ---------- */
+const list=t=>Object.keys(S.b).filter(k=>S.b[k].t===t);
+const count=t=>list(t).length;
+const employed=()=>Object.values(S.b).reduce((a,b)=>a+b.w,0);
+const civ=()=>S.pop-S.sol;
+const idle=()=>civ()-employed()-awaySellers();
+const housing=()=>count('casa')*12+10;
+const barracks=()=>count('case')*20;
+const rivalAt=(c,r)=>RIVALS.find(p=>(p.c===c&&p.r===r)||neigh(p.c,p.r).some(n=>n[0]===c&&n[1]===r));
+
+function trimWorkers(){
+  let over=-idle();
+  for(const t of ['scuo','muni','merc','fabb','ospe','mini','segh','alle','fatt'])
+    for(const k of list(t)){if(over<=0)return;const n=Math.min(over,S.b[k].w);S.b[k].w-=n;over-=n}
+}
+function autoAssign(){
+  for(const k in S.b)S.b[k].w=0;
+  let free=civ()-awaySellers();
+  for(const t of ['fatt','alle','segh','mini','merc','fabb','ospe','muni','scuo'])
+    for(const k of list(t)){const n=Math.min(free,B[t].jobs);S.b[k].w=n;free-=n}
+}
+/* calcola la giornata senza modificare lo stato: usata anche per le previsioni */
+function simulate(){
+  const r={m:S.m,c:S.c,w:S.w,f:S.f,g:S.g};
+  const schools=list('scuo').filter(k=>S.b[k].w>=B.scuo.jobs).length;
+  const eff=1+Math.min(.2,schools*.05);
+  const workers=t=>list(t).reduce((a,k)=>a+S.b[k].w,0);
+  for(const k of list('fatt'))r.c+=S.b[k].w*(map[k]==='t'?9:6)*eff;
+  r.c+=workers('alle')*5*eff;r.m+=workers('alle')*2;
+  r.w+=workers('segh')*3*eff;r.f+=workers('mini')*2*eff;
+  const made=Math.floor(Math.min(workers('fabb'),r.w,r.f));
+  r.w-=made;r.f-=made;r.g+=made*2;
+  const sold=Math.min(r.g,workers('merc')*3);
+  r.g-=sold;r.m+=sold*10+workers('merc')*2+workers('muni')*4;
+  r.m+=employed();                       // tasse
+  r.m-=S.sol*3+Object.keys(S.b).length*2; // paghe e manutenzione
+  r.c-=S.pop;
+  if(r.c>foodCap())r.c-=(r.c-foodCap())*.2;      // le scorte in eccesso si guastano
+  for(const p in r)r[p]=Math.floor(r[p]);
+  return r;
+}
+function endTurn(){
+  if(warBlocks())return;
+  const r=simulate(),oldM=S.m;
+  const hungry=r.c<0,broke=r.m<0;
+  for(const p in r)S[p]=Math.max(0,r[p]);
+  log('Bilancio '+(S.m-oldM>=0?'+':'')+(S.m-oldM)+' monete.');
+  if(hungry){
+    const lost=Math.min(S.pop-5,Math.ceil(S.pop*.05));
+    if(lost>0){const dead=Math.max(0,Math.min(lost,civ()-awaySellers()));S.pop-=dead;log('Carestia! '+dead+' cittadini lasciano la città.')}
+  }
+  if(broke&&homeSol()){const n=Math.min(homeSol(),Math.ceil(S.sol*.2));S.sol-=n;log('Casse vuote: '+n+' soldati tornano civili.')}
+  const hosp=Math.min(3,list('ospe').filter(k=>S.b[k].w>0).length);
+  if(!hungry&&S.c>0&&S.pop<housing()){
+    S.birth+=S.pop*(.015+hosp*.008);
+    const n=Math.min(Math.floor(S.birth),housing()-S.pop);
+    if(n>0){S.pop+=n;S.birth-=n;log(n===1?'1 nuovo nato.':n+' nuovi nati.')}
+  }
+  if(S.sol&&count('case'))S.xp=Math.min(100,S.xp+1);
+  if(Math.random()<.1){
+    const ev=Math.floor(Math.random()*3);
+    if(ev===0){S.c+=60;log('Raccolto eccezionale: +60 cibo.')}
+    else if(ev===1){S.m+=120;log('Contributo straordinario: +120 monete.')}
+    else{const n=Math.min(S.w,30);S.w-=n;log('Incendio in magazzino: -'+n+' legno.')}
+  }
+  caravansTurn();rivalsTurn();warDay();sfx('day');
+  for(const u of S.units){u.mv=MVD;if(u.hp<100)u.hp=Math.min(100,u.hp+(S.own[key(u.c,u.r)]?10:3))}
+  S.riv.forEach((rv,i)=>{if(!rv.status&&rv.rel>0&&S.units.some(u=>dist(u,RIVALS[i])<=2)){rv.rel=Math.max(0,rv.rel-2);log('I tuoi reparti vicino a '+RIVALS[i].n+' la innervosiscono (-2 rapporti).')}});
+  trimWorkers();S.turn++;
+  toast(S.log.filter(l=>l.startsWith('G'+(S.turn-1)+':')).map(l=>l.slice(l.indexOf(':')+2)).join(' · '));
+  refresh();
+  if(fighting())openWar();
+}
+
+/* ---------- AZIONI ---------- */
+const canPay=c=>Object.keys(c).every(p=>S[p]>=c[p]);
+const pay=c=>{for(const p in c)S[p]-=c[p]};
+const costTxt=c=>Object.keys(c).map(p=>c[p]+' '+RES[p]).join(', ');
+const claimable=(c,r)=>!S.own[key(c,r)]&&!rivalAt(c,r)&&map[key(c,r)]!=='a'&&neigh(c,r).some(n=>S.own[key(...n)]);
+const claimCost=k=>({m:map[k]==='o'?200:map[k]==='w'?120:60});
+function buildable(k){
+  const t=map[k];
+  if(t==='a'||t==='h')return[];
+  if(t==='w')return['segh'];
+  if(t==='o')return['mini'];
+  return['casa','fatt','alle','fabb','merc','scuo','ospe','case'];
+}
+const ACT={
+  claim(){const[c,r]=sel,k=key(c,r),cost=claimCost(k);if(claimable(c,r)&&canPay(cost)){pay(cost);S.own[k]=1;log('Nuovo terreno acquisito: '+TERR[map[k]]+'.')}},
+  build(t){const k=key(...sel);if(S.own[k]&&!S.b[k]&&buildable(k).includes(t)&&canPay(B[t].cost)){pay(B[t].cost);sfx('build');S.b[k]={t,w:0};S.b[k].w=Math.max(0,Math.min(B[t].jobs,idle()));log('Costruito: '+B[t].n+'.')}},
+  demolish(){const k=key(...sel),b=S.b[k];if(b&&b.t!=='muni'&&confirm('Demolire '+B[b.t].n+'?')){delete S.b[k];while(S.sol>barracks()&&homeSol()>0)S.sol--;log(B[b.t].n+' demolito.')}},
+  work(d){const k=key(...sel),b=S.b[k];if(b)b.w=Math.max(0,Math.min(B[b.t].jobs,b.w+Math.min(+d,Math.max(0,idle()))))},
+  job(a){const[t,d]=a.split(':');const ks=list(t);
+    if(+d>0){const k=ks.find(k=>S.b[k].w<B[t].jobs);if(k&&idle()>0)S.b[k].w++}
+    else{const k=ks.reverse().find(k=>S.b[k].w>0);if(k)S.b[k].w--}},
+  auto(){autoAssign()},
+  recruit(){const n=Math.min(5,barracks()-S.sol,civ()-awaySellers()-5);if(n>0&&S.m>=n*40){S.m-=n*40;S.xp=Math.floor(S.xp*S.sol/(S.sol+n));S.sol+=n;trimWorkers();log(n+' cittadini arruolati.')}},
+  dismiss(){const n=Math.min(5,homeSol());S.sol-=n;if(n)log(n+' soldati congedati.')},
+  train(){if(S.sol&&S.m>=S.sol*5&&S.xp<100){S.m-=S.sol*5;S.xp=Math.min(100,S.xp+5);log('Esercitazione completata.')}},
+  go(r){centerOn(+r)},
+  deploy(t){if(homeSol()<5||!canPay(U[t].cost))return;pay(U[t].cost);S.units.push({id:'p'+S.uid++,t,c:HOME.c,r:HOME.r,hp:100,mv:MVD});log('Reparto di '+U[t].n+' schierato nella tua città.')},
+  mvs(a){const[c,r,n]=a.split(':');if(!src)return;let k=n==='a'?99:+n,m=0;for(const u of S.units){if(k<1)break;if(u.c===src[0]&&u.r===src[1]&&u.mv>0){u.c=+c;u.r=+r;u.mv--;k--;m++}}if(m){src=[+c,+r];sel=[+c,+r]}},
+  march(t){if(!src)return;const goal=t==='h'?(c,r)=>c===HOME.c&&r===HOME.r:(c,r)=>dist({c,r},RIVALS[+t])<=3;let last=null;
+    for(const u of S.units.filter(u=>u.c===src[0]&&u.r===src[1]&&u.mv>0)){const p=bfs(u,goal,null)||[];for(let i=0;i<p.length&&u.mv>0;i++){u.c=p[i][0];u.r=p[i][1];u.mv--}last=[u.c,u.r]}
+    if(last){src=last;sel=last}},
+  recall(){if(!src||!S.own[key(...src)])return;const n=S.units.filter(u=>u.c===src[0]&&u.r===src[1]).length;S.units=S.units.filter(u=>!(u.c===src[0]&&u.r===src[1]));log(n+' reparti rientrati in città.')},
+  atkn(d){if(!src)return;const c=S.units.filter(u=>dist(u,{c:src[0],r:src[1]})<=3).length;ATKN=Math.max(1,Math.min(c,Math.min(ATKN,c)+ +d))},
+  attack(i){if(!src||S.war)return;i=+i;const pt={c:src[0],r:src[1]},cand=S.units.filter(u=>dist(u,pt)<=3).sort((a,b)=>dist(a,pt)-dist(b,pt)),n=Math.min(ATKN,cand.length);
+    if(!n||!confirm('Attaccare '+RIVALS[i].n+' con '+n+' reparti ('+n*5+' soldati)?'))return;
+    startBattle(i,cand.slice(0,n),false,pt);openWar()},
+  diff(i){S.diff=+i;log('Difficoltà: '+DIFF[S.diff].n+'.')},
+  mute(){mute=!mute;try{localStorage.setItem('dominio_mute',mute?'1':'0')}catch(e){}},
+  set(a){const[k,v]=a.split(':');T[k]=k==='mode'||k==='res'?v:+v},
+  send(){sendCaravan()},
+  gift(){const rv=S.riv[T.to];if(S.m>=150&&rv.rel<100){S.m-=150;rv.m+=150;rv.rel=Math.min(100,rv.rel+10);log('Dono inviato a '+RIVALS[T.to].n+'.')}},
+  offer(){const o=S.offer;if(!o||S[o.res]<o.q||idle()<2||S.car.length>=3||!count('merc'))return;
+    S[o.res]-=o.q;S.riv[o.to].m=Math.max(S.riv[o.to].m,o.money);
+    S.car.push({to:o.to,mode:'sell',res:o.res,q:o.q,money:o.money,guards:0,sellers:2,left:TRAIT[o.to].days,back:false});
+    S.offer=null;log('Richiesta accettata: carovana in partenza.')},
+  trade(i){T.to=+i;tab='commercio'},
+  ally(i){i=+i;if(!canAlly(i))return;const r=S.riv[i];S.m-=400;r.m+=400;r.status='ally';r.rel=90;log('Alleanza firmata con '+RIVALS[i].n+': rinforzi, buoni prezzi e piccole entrate.')},
+  war(i){if(confirm('Preparare la guerra contro '+RIVALS[+i].n+'?'))openPlan(+i,false)},
+  warOpen(){openWar()},
+  resume(){resumeWar()},
+  peace(){const w=S.war;if(!w||!w.truce||S.m<300)return;S.m-=300;S.riv[w.i].m+=300;S.riv[w.i].rel=30;log('Pace firmata con '+RIVALS[w.i].n+'.');S.war=null;trimWorkers()},
+  drill(i){const r=S.riv[+i];if(S.m>=150&&r.rel>=50&&homeSol()>=5){S.m-=150;r.m+=150;S.xp=Math.min(100,S.xp+10);r.rel=Math.max(0,r.rel-3);log('Manovre congiunte con '+RIVALS[+i].n+': +10 esperienza.')}},
+  export(){$('code').value=btoa(unescape(encodeURIComponent(JSON.stringify(S))));$('code').select();toast('Copia il codice e conservalo.')},
+  import(){try{const s=JSON.parse(decodeURIComponent(escape(atob($('code').value.trim()))));if(!valid(s))throw 0;S=s;map=genMap(S.seed);migrate();sel=null;closeWar();centerOn(HOME.r);toast('Partita caricata.')}catch(e){toast('Codice non valido.')}},
+  savefile(){
+    const a=document.createElement('a'),url=URL.createObjectURL(new Blob([btoa(unescape(encodeURIComponent(JSON.stringify(S))))],{type:'text/plain'}));
+    a.href=url;a.download='dominio-giorno-'+S.turn+'.txt';document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),10000);toast('File creato: controlla i download.')},
+  loadfile(){
+    const i=document.createElement('input');i.type='file';i.accept='.txt,text/plain';
+    i.onchange=()=>{const f=i.files[0];if(!f)return;const rd=new FileReader();
+      rd.onload=()=>{const box=$('code')||Object.assign(document.body.appendChild(document.createElement('textarea')),{id:'code',hidden:true});
+        box.value=rd.result;ACT.import();if(box.hidden)box.remove();refresh()};
+      rd.onerror=()=>toast('Impossibile leggere il file.');rd.readAsText(f)};
+    i.click()},
+  reset(){if(confirm('Cancellare la partita e ricominciare?')){newGame();closeWar();sel=null;centerOn(HOME.r)}}
+};
+
+/* ---------- INTERFACCIA ---------- */
+let toastT;
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>e.style.display='none',3500)}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const btn=(a,label,arg,off)=>`<button data-a="${a}" data-v="${arg??''}" ${off?'disabled':''}>${label}</button>`;
+
+function drawTop(){
+  const n=simulate(),d=p=>{const x=n[p]-S[p];return`<span class="${x<0?'neg':'pos'}">${x>=0?'+':''}${x}</span>`};
+  const it=[['💰 Monete',S.m+' '+d('m')],['🌾 Cibo',S.c+' '+d('c')],['🪵 Legno',S.w+' '+d('w')],['⛏ Metallo',S.f+' '+d('f')],
+    ['📦 Merci',S.g+' '+d('g')],['👥 Abitanti',S.pop+'/'+housing()],['🧍 Liberi',idle()],['🎖 Soldati',S.sol+'/'+barracks()]];
+  $('top').innerHTML=it.map(i=>`<div class="res"><small>${i[0]}</small>${i[1]}</div>`).join('');
+}
+const scouted=i=>S.units.some(u=>dist(u,RIVALS[i])<=3);
+let src=null,ATKN=99;
+function unitPanel(c,r){
+  const here=S.units.filter(u=>u.c===c&&u.r===r),pt={c,r};
+  if(here.length){
+    src=[c,r];
+    const ready=here.filter(u=>u.mv>0).length,cand=S.units.filter(u=>dist(u,pt)<=3).length,n=Math.min(ATKN,cand);
+    let best=null;
+    RIVALS.forEach((p,i)=>{const d=Math.min(dist(p,pt),...(S.riv[i].u||[]).map(u=>dist(u,pt)));if(d<=3&&(!best||d<best.d))best={i,d}});
+    return`<h3>🪖 Reparti qui: ${here.length}</h3><p>Salute media ${Math.round(here.reduce((a,u)=>a+u.hp,0)/here.length)}% · Possono muoversi: ${ready} (${MVD} caselle al giorno). Tocca una casella vicina per spostarli, oppure marcia:</p>
+    <div class="acts">${btn('march','🏠 Casa','h',!ready)}${RIVALS.map((p,i)=>btn('march',p.n,i,!ready)).join('')}</div>
+    ${best?`<div class="row"><span>Reparti entro 3 caselle: ${cand}. Attacco con <b>${n}</b></span>${btn('atkn','−',-1,n<2)}${btn('atkn','+',1,n>=cand)}</div><div class="acts">${btn('attack','⚔ Attacca '+RIVALS[best.i].n,best.i,!!S.war)}</div>`:''}
+    <div class="acts">${btn('recall','Richiama a casa','',!S.own[key(c,r)])}</div>`;
+  }
+  if(src&&S.units.some(u=>u.c===src[0]&&u.r===src[1])&&neigh(src[0],src[1]).some(n=>n[0]===c&&n[1]===r)&&map[key(c,r)]!=='a'&&AREA[key(c,r)]===undefined){
+    const k=S.units.filter(u=>u.c===src[0]&&u.r===src[1]&&u.mv>0).length;
+    return`<div class="acts">${btn('mvs','Sposta 1',c+':'+r+':1',!k)}${btn('mvs','Sposta tutti ('+k+')',c+':'+r+':a',!k)}</div>`;
+  }
+  return'';
+}
+function viewTile(){return viewTile0()+(sel?unitPanel(...sel):'')}
+function viewTile0(){
+  if(!sel)return'<h3>Tocca un esagono</h3><p>Trascina per scorrere la mappa. Il bordo azzurro segna il tuo territorio, i segni + i terreni acquistabili.</p>';
+  const[c,r]=sel,k=key(c,r),b=S.b[k],rv=rivalAt(c,r);
+  if(rv){const i=RIVALS.indexOf(rv),d=S.riv[i];return`<h3>${rv.n}</h3><p>${TRAIT[i].d}<br>${scouted(i)?`Abitanti ${d.pop} · Soldati ${d.sol} · Monete ${Math.floor(d.m)} · Reparti ${foeUnits(i)}`:'Dettagli sconosciuti: avvicina una pattuglia (entro 3 caselle).'}<br>Rapporti: ${mood(d.rel)}<br>${STATUS[d.status]}</p><div class="acts">${btn('trade','Commercia',i)}${allyBtn(i)}</div><p><small>Per attaccare porta i reparti entro 3 caselle dalla città o dai suoi reparti, poi tocca il tuo gruppo e premi Attacca.</small></p>`}
+  let h=`<h3>${b?B[b.t].n:TERR[map[k]]}</h3>`;
+  if(b){
+    h+=`<p>${b.t==='fatt'?'Scorta cibo massima senza sprechi: '+foodCap()+'. ':''}${B[b.t].d} Terreno: ${TERR[map[k]].toLowerCase()}.</p>`;
+    if(B[b.t].jobs)h+=`<div class="row"><span>Lavoratori ${b.w}/${B[b.t].jobs}</span>${btn('work','−',-1,!b.w)}${btn('work','+',1,b.w>=B[b.t].jobs||idle()<1)}</div>`;
+    if(b.t!=='muni')h+=`<div class="acts">${btn('demolish','Demolisci')}</div>`;
+  }else if(S.own[k]){
+    const o=buildable(k);
+    h+=o.length?o.map(t=>`<div class="row"><span><b>${B[t].n}</b><br><small>${costTxt(B[t].cost)}<br>${B[t].d}</small></span>${btn('build','Costruisci',t,!canPay(B[t].cost))}</div>`).join(''):'<p>Qui non si può costruire.</p>';
+  }else if(claimable(c,r))h+=`<p>Terreno libero confinante.</p><div class="acts">${btn('claim','Acquisisci ('+costTxt(claimCost(k))+')','',!canPay(claimCost(k)))}</div>`;
+  else h+=`<p>${map[k]==='a'?'Fiume: non acquisibile.':'Libero ma lontano: espandi il territorio fino a qui.'}</p>`;
+  return h;
+}
+function viewJobs(){
+  let h=`<h3>Lavori (liberi: ${idle()})</h3>`;
+  for(const t in B){if(!B[t].jobs||!count(t))continue;const w=list(t).reduce((a,k)=>a+S.b[k].w,0),max=count(t)*B[t].jobs;
+    h+=`<div class="row"><span>${B[t].n} ×${count(t)}: ${w}/${max}</span>${btn('job','−',t+':-1',!w)}${btn('job','+',t+':1',w>=max||idle()<1)}</div>`}
+  return h+`<div class="acts">${btn('auto','Assegna automaticamente')}</div>`;
+}
+function viewArmy(){
+  return warPanel()+`<h3>Esercito</h3><p>Soldati: ${S.sol}/${barracks()} (di scorta: ${awayGuards()}) · Esperienza: ${S.xp}/100 · Paga: ${S.sol*3} monete al giorno</p>
+  ${count('case')?'':'<p>Costruisci una caserma per arruolare.</p>'}
+  <div class="acts">${btn('recruit','Arruola 5 (200)','',barracks()-S.sol<1||S.m<200)}${btn('train','Esercitazione ('+S.sol*5+')','',!S.sol||S.m<S.sol*5||S.xp>=100)}${btn('dismiss','Congeda 5','',!homeSol())}</div><h3>Schiera un reparto (5 soldati)</h3><div class="acts">${Object.keys(U).map(t=>btn('deploy','+ '+U[t].n+(Object.keys(U[t].cost).length?' ('+costTxt(U[t].cost)+')':''),t,homeSol()<5||!canPay(U[t].cost))).join('')}</div><p><small>I reparti compaiono nella tua città: muovili sulla mappa (${MVD} caselle al giorno) e attacca da entro 3 caselle. Gli eserciti si scontrano ovunque si incontrino.</small></p></div>`;
+}
+function viewLog(){return viewGoals()+`<h3>Console · Giorno ${S.turn}</h3>`+S.log.map(l=>`<p>${esc(l)}</p>`).join('')}
+function viewMenu(){
+  return`<h3>Mappa</h3><div class="acts">${btn('go','La mia città',HOME.r)}${RIVALS.map(p=>btn('go',p.n,p.r)).join('')}</div>
+  <h3>Difficoltà</h3><div class="sel">${DIFF.map((d,i)=>`<button data-a="diff" data-v="${i}" class="${S.diff===i?'on':''}">${d.n}</button>`).join('')}</div>
+  <div class="acts">${btn('mute',mute?'🔇 Suoni spenti':'🔊 Suoni accesi')}</div>
+  <h3>Salvataggio</h3><p>La partita si salva da sola su questo dispositivo.</p>
+  <div class="acts">${btn('export','Crea codice')}${btn('import','Carica codice')}${btn('reset','Nuova partita')}</div><div class="acts">${btn('savefile','💾 Salva su file')}${btn('loadfile','📂 Carica da file')}</div><textarea id="code" placeholder="Codice di backup"></textarea>`;
+}
+const TABS={casella:['Casella',viewTile],lavori:['Lavori',viewJobs],commercio:['Scambi',viewTrade],esercito:['Esercito',viewArmy],console:['Console',viewLog],menu:['Menu',viewMenu]};
+function drawPanel(){
+  const hg=tab==='commercio'||tab==='esercito'?'56%':'34%';if($('panel').style.height!==hg){$('panel').style.height=hg;if(W)resize()}
+  $('tabs').innerHTML=Object.keys(TABS).map(t=>`<button data-t="${t}" class="${t===tab?'on':''}">${TABS[t][0]}</button>`).join('');
+  $('body').innerHTML=TABS[tab][1]();
+}
+function refresh(){checkGoals();save();drawTop();drawPanel();draw()}
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b){tab=b.dataset.t;drawPanel();$('body').scrollTop=0}};
+$('body').onclick=e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;
+  const a=b.dataset.a;ACT[a](b.dataset.v);
+  if(a!=='export'&&!(a==='import'&&tab!=='menu')){const y=$('body').scrollTop;refresh();$('body').scrollTop=y}
+};
+$('end').onclick=endTurn;
+
+/* ---------- GRAFICA ---------- */
+const cv=$('c'),g=cv.getContext('2d');
+let W=0,H=0,R=18,HW=31,camY=0;
+const pos=(c,r)=>[HW*(c+.5+(r&1)*.5)+(W-HW*12.5)/2,r*R*1.5+R+4];
+const maxCam=()=>Math.max(0,(ROWS-1)*R*1.5+2*R+8-H);
+const clamp=()=>camY=Math.max(0,Math.min(maxCam(),camY));
+function centerOn(r){camY=r*R*1.5+R-H/2;clamp();draw()}
+function resize(){
+  const old=R,d=window.devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;
+  cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);
+  HW=W/12.5;R=HW/Math.sqrt(3);camY*=R/old;clamp();draw();
+}
+function poly(p,f){g.fillStyle=f;g.beginPath();p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.fill()}
+const hexPts=(x,y,s)=>[0,1,2,3,4,5].map(i=>{const a=Math.PI/3*i-Math.PI/2;return[x+Math.cos(a)*s,y+Math.sin(a)*s]});
+const oval=(x,y,rx,ry,f)=>{g.fillStyle=f;g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);g.fill()};
+const box=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};
+/* edificio in prospettiva: facciata, lato in ombra, tetto. Unità: u = raggio dell'esagono/18 */
+function house(x,y,w,h,wall,side,roof,flat){
+  oval(x+3,y+1,w*.75,3,'rgba(0,0,0,.3)');
+  const l=x-w/2,t=y-h,dx=5,dy=-4;
+  box(l,t,w,h,wall);poly([[l+w,t],[l+w+dx,t+dy],[l+w+dx,y+dy],[l+w,y]],side);
+  if(flat)poly([[l,t],[l+dx,t+dy],[l+w+dx,t+dy],[l+w,t]],roof);
+  else{poly([[l-1,t],[x,t-7],[l+w+1,t]],roof);poly([[x,t-7],[x+dx,t-11],[l+w+dx+1,t+dy],[l+w+1,t]],side)}
+  for(let i=l+2;i<l+w-2;i+=4)box(i,t+3,2,2.5,'#ffe9a0');
+}
+function person(x,y,col){oval(x+1,y,2,1,'rgba(0,0,0,.3)');box(x-1.2,y-5,2.4,4,col);oval(x,y-6.3,1.5,1.5,'#f0c8a0')}
+function tree(x,y,s){oval(x+2,y,s,s*.4,'rgba(0,0,0,.3)');box(x-1,y-3,2,3,'#6a4428');poly([[x-s,y-2],[x,y-s*2.4],[x+s,y-2]],'#1f5c34');poly([[x,y-s*2.4],[x+s,y-2],[x,y-2]],'#164426')}
+function mountain(ore){poly([[-13,8],[-2,-12],[4,8]],'#a8b0ba');poly([[-2,-12],[12,8],[4,8]],'#5c6470');poly([[-5,-6],[-2,-12],[2,-6],[-1,-7]],'#fff');
+  if(ore)for(const p of[[-6,4],[1,1],[7,6]]){poly([[p[0],p[1]-3],[p[0]+3,p[1]],[p[0],p[1]+3],[p[0]-3,p[1]]],'#ffc23a')}}
+const ART={
+  muni(){house(-1,8,19,11,'#eee6d2','#b4a88c','#c8503c');oval(-1,-9,4,4,'#4a9a8a');box(-1.5,-19,1,7,'#ddd');box(-.5,-19,6,4,'#4aa8ff')},
+  casa(){house(-5,3,9,7,'#e8c090','#a87c58','#b8442e');house(4,9,9,7,'#d8d0c0','#948c7c','#9a5a30')},
+  fatt(){for(let i=0;i<5;i++)box(-12,-6+i*3.4,24,2,i%2?'#d8b840':'#8aaa34');house(-4,2,10,6,'#c84c3a','#8a3024','#6a4a3a');person(6,8,'#3a70c0')},
+  alle(){g.strokeStyle='#e0c08a';g.lineWidth=1;g.strokeRect(-11,-2,22,11);house(-4,0,10,6,'#a8744a','#74492c','#8a3a2a');for(const p of[[-4,6],[5,3],[7,7]]){oval(p[0],p[1],3,2,'#f4f0e8');oval(p[0]+2.6,p[1]-1,1.2,1.2,'#4a3a30')}},
+  segh(){tree(-8,0,4);house(1,5,11,6,'#a87848','#6c4a2a','#5a3a24');for(let i=0;i<3;i++){box(-10,6+i*2,9,1.8,'#c89058');oval(-1,7+i*2,1,1,'#f0d0a0')}},
+  mini(){poly([[-13,8],[-3,-10],[11,8]],'#7a7068');oval(-2,5,5,5,'#1a1410');box(-7,5,10,4,'#1a1410');box(4,4,7,4,'#8a5a3a');oval(7,3,3,1.6,'#ffc23a');person(-9,10,'#e0a020')},
+  fabb(){box(-8,-14,3,12,'#9a4a3a');box(-2,-12,3,10,'#9a4a3a');oval(-5,-16,3,2.5,'rgba(230,230,235,.8)');oval(2,-15,2.5,2,'rgba(230,230,235,.6)');house(-1,8,18,10,'#9aa6b4','#5c6674','#c0cad6',true)},
+  merc(){house(0,2,14,7,'#e8dcc0','#a89c80','#c8b890',true);for(let i=0;i<5;i++)box(-11+i*4.4,3,4.4,3,i%2?'#fff':'#e04848');box(-10,6,1,4,'#555');box(10,6,1,4,'#555');person(-3,10,'#3a8a4a');person(4,10,'#8a3ab0')},
+  scuo(){house(0,8,17,11,'#f0c860','#b08c34','#7a4a34');oval(0,-5,2.2,2.2,'#fff');person(-9,11,'#d04040');person(9,11,'#3a6ad0')},
+  ospe(){house(-1,8,17,13,'#f4f6fa','#aab4c4','#d8e0ea',true);box(-3,-3,4,9,'#e03a3a');box(-5.5,-.5,9,4,'#e03a3a')},
+  case(){house(-2,4,17,8,'#6a7a4a','#45522e','#8a9a64',true);person(-7,11,'#3c4a24');person(-2,11,'#3c4a24');person(3,11,'#3c4a24');box(9,-10,1,15,'#ccc');box(10,-10,6,4,'#4aa8ff')}
+};
+const TCOL={p:'#6fa84c',t:'#8cb83e',w:'#4a8244',h:'#808a78',o:'#8a8070',a:'#2a7ab8'};
+function draw(){
+  if(!S||!W)return;
+  g.fillStyle='#0b1422';g.fillRect(0,0,W,H);
+  const u=R/18,first=Math.max(0,Math.floor((camY-R*3)/(R*1.5))),last=Math.min(ROWS-1,Math.ceil((camY+H+R*2)/(R*1.5)));
+  // 1: terreno, 2: oggetti (dal fondo verso il davanti per la prospettiva)
+  for(let r=first;r<=last;r++)for(let c=0;c<COLS;c++){
+    const k=key(c,r),[x,wy]=pos(c,r),y=wy-camY,t=map[k];
+    poly(hexPts(x,y,R+.4),TCOL[t]);
+    poly([[x-R*.87,y-R*.5],[x,y-R],[x+R*.87,y-R*.5],[x,y-R*.15]],'rgba(255,255,230,.09)');
+    poly([[x-R*.87,y+R*.5],[x,y+R],[x+R*.87,y+R*.5],[x,y+R*.2]],'rgba(0,20,40,.1)');
+    poly(hexPts(x,y,R-1.5),hash(c,r,5)>.5?'rgba(255,255,255,.07)':'rgba(0,0,0,.05)');
+    if(S.own[k])poly(hexPts(x,y,R-1),'rgba(90,180,255,.17)');
+    const rv=rivalAt(c,r);if(rv){g.globalAlpha=.28;poly(hexPts(x,y,R-1),rv.col);g.globalAlpha=1}
+  }
+  g.lineCap='round';
+  for(let r=first;r<=last;r++)for(let c=0;c<COLS;c++){
+    if(!S.own[key(c,r)])continue;
+    const[x,wy]=pos(c,r),p=hexPts(x,wy-camY,R);
+    for(let i=0;i<6;i++){
+      const mx=(p[i][0]+p[(i+1)%6][0])/2,my=(p[i][1]+p[(i+1)%6][1])/2,ox=2*mx-x,oy=2*my-(wy-camY);
+      const own=neigh(c,r).some(n=>{const q=pos(...n);return S.own[key(...n)]&&Math.hypot(q[0]-ox,q[1]-camY-oy)<R/2});
+      if(!own){g.strokeStyle='#8ad4ff';g.lineWidth=2;g.beginPath();g.moveTo(...p[i]);g.lineTo(...p[(i+1)%6]);g.stroke()}
+    }
+  }
+  for(let r=first;r<=last;r++)for(let c=0;c<COLS;c++){
+    const k=key(c,r),[x,wy]=pos(c,r),y=wy-camY,t=map[k],b=S.b[k],rv=rivalAt(c,r);
+    g.save();g.translate(x,y);g.scale(u,u);
+    if(b)ART[b.t]();
+    else if(rv){if(rv.c===c&&rv.r===r){ART.muni();box(-.5,-19,6,4,rv.col)}else house(0,6,11,8+hash(c,r,2)*4,'#d8ccb8','#8c8070',rv.col)}
+    else if(t==='w'){tree(-6,1,5);tree(6,3,5);tree(0,10,6)}
+    else if(t==='h'||t==='o')mountain(t==='o');
+    else if(t==='a'){g.strokeStyle='rgba(255,255,255,.4)';g.lineWidth=1;g.beginPath();g.moveTo(-8,0);g.quadraticCurveTo(-4,-3,0,0);g.quadraticCurveTo(4,3,8,0);g.stroke()}
+    else if(t==='t'){for(let i=0;i<6;i++)oval(-8+hash(c,r,i)*16,-8+hash(r,c,i)*16,1.2,1.2,'#e8e070')}
+    living(k,c,r,b,t);
+    if(claimable(c,r)){box(-3.5,-.7,7,1.4,'rgba(255,255,255,.75)');box(-.7,-3.5,1.4,7,'rgba(255,255,255,.75)')}
+    g.restore();
+  }
+  drawCaravans();drawArmies();
+  for(const p of RIVALS){const[x,wy]=pos(p.c,p.r),y=wy-camY-R*1.7;label(p.n,x,y,p.col)}
+  const[hx,hy]=pos(HOME.c,HOME.r);label('La tua città',hx,hy-camY-R*3,'#4aa8ff');
+  if(sel){const[x,wy]=pos(...sel),p=hexPts(x,wy-camY,R);g.strokeStyle='#ffe05a';g.lineWidth=3;g.beginPath();p.forEach((q,i)=>i?g.lineTo(...q):g.moveTo(...q));g.closePath();g.stroke()}
+}
+function label(t,x,y,col){g.font='bold 11px system-ui';g.textAlign='center';const w=g.measureText(t).width+12;box(x-w/2,y-11,w,15,'rgba(8,16,30,.85)');box(x-w/2,y+4,w,2,col);g.fillStyle='#fff';g.fillText(t,x,y)}
+
+/* eserciti sulla mappa: guarnigioni visibili, truppe in marcia */
+function armyAt(a,b,f){const p=pos(a.c,a.r),q=pos(b.c,b.r),L=Math.hypot(q[0]-p[0],q[1]-p[1])||1,k=Math.max(0,1-R*4.5/L)*f;return[p[0]+(q[0]-p[0])*k,p[1]+(q[1]-p[1])*k-camY]}
+function troop(x,y,n,col,flag,txt){
+  if(y<-60||y>H+60)return;
+  g.save();g.translate(x,y);g.scale(R/11,R/11);
+  oval(0,6,16,5,'rgba(0,0,0,.3)');
+  const m=Math.min(n,8);
+  for(let i=0;i<m;i++){const a=i/m*6.283;person(m>1?Math.cos(a)*10:0,(m>1?Math.sin(a)*5:0)+4,col)}
+  box(-.5,-20,1.2,18,'#ddd');box(.7,-20,8,5,flag);
+  g.restore();if(txt)label(txt,x,y-R*2,col);
+}
+function drawArmiesOld(){
+  if(!S.riv)return;
+  RIVALS.forEach((p,i)=>{
+    const n=Math.min(8,foeUnits(i)),[x,wy]=pos(p.c,p.r),y=wy-camY;
+    if(y<-60||y>H+60)return;
+    g.save();g.translate(x,y);g.scale(R/11,R/11);
+    for(let k=0;k<n;k++){const a=k/n*6.283+.4;person(Math.cos(a)*19,Math.sin(a)*11+3,p.col)}
+    g.restore();
+  });
+  const sc=S.scout;if(sc){const[x,wy]=pos(sc.c,sc.r);troop(x,wy-camY,1,'#2f8ae8','#4aa8ff','Pattuglia'+(sc.mv?'':' (stanca)'))}
+  const rd=S.raid;
+  if(rd){const tot=rd.total||3,f=Math.min(1,(tot-rd.left)/tot),[x,y]=armyAt(RIVALS[rd.i],HOME,f);troop(x,y,rd.n||3,RIVALS[rd.i].col,'#f33','⚠ '+RIVALS[rd.i].n+' ×'+(rd.n||3))}
+  const w=S.war;
+  if(w&&!w.def){const tot=w.tot||TRAIT[w.i].days,f=1-Math.max(0,w.left)/tot,[x,y]=armyAt(HOME,RIVALS[w.i],f);troop(x,y,w.sq.length,'#2f8ae8','#4aa8ff','Il tuo esercito ×'+w.sq.length)}
+}
+
+/* ---------- REPARTI SULLA MAPPA (fase 5) ---------- */
+const MVD=4,AREA={};
+RIVALS.forEach((p,i)=>{AREA[key(p.c,p.r)]=i;neigh(p.c,p.r).forEach(n=>AREA[key(n[0],n[1])]=i)});
+function bfs(from,goal,own){
+  const prev={},q=[[from.c,from.r]];prev[key(from.c,from.r)]=0;
+  while(q.length){
+    const p=q.shift();
+    if(goal(p[0],p[1])){const path=[];let k=key(p[0],p[1]);while(prev[k]){path.unshift(prev[k].s);k=prev[k].f}return path}
+    for(const n of neigh(p[0],p[1])){const k=key(n[0],n[1]);if(k in prev||map[k]==='a')continue;const a=AREA[k];if(a!==undefined&&a!==own)continue;prev[k]={f:key(p[0],p[1]),s:n};q.push(n)}
+  }
+  return null;
+}
+function syncRival(i){
+  const rv=S.riv[i],p=RIVALS[i],n=Math.floor(rv.sol/5),fav=['b','a','d','f','b','d'][i];
+  rv.u??=[];rv.uid??=1;
+  while(rv.u.length<n){const k=rv.u.length;rv.u.push({id:'r'+i+'-'+rv.uid++,t:k%3===0?'f':k%3===1?fav:'fabd'[(k+i)%4],c:p.c,r:p.r,hp:100})}
+  rv.u.length=Math.min(rv.u.length,n);
+}
+/* inizia uno scontro: reparti vicini (≤3) subito in campo, quelli a 4-8 caselle arrivano come rinforzi, i più vicini prima */
+function startBattle(i,mine,def,pt){
+  const rv=S.riv[i];syncRival(i);
+  if(!def){
+    if(rv.status==='ally')log("Hai tradito l'alleanza con "+RIVALS[i].n+'.');
+    rv.gar=0;if(rv.status!=='occ')rv.status='';rv.rel=0;
+    S.riv.forEach((o,j)=>{if(j!==i&&!o.status)o.rel=Math.max(0,o.rel-8)});
+  }
+  rv.agr=true;
+  const mk=u=>({id:u.id,t:u.t,hp:u.hp}),ids=new Set(mine.map(u=>u.id));
+  const ms=mine.slice(0,8).map(mk),mr=mine.slice(8).map(u=>({...mk(u),at:2}));
+  S.units.filter(u=>!ids.has(u.id)&&dist(u,pt)>3&&dist(u,pt)<=8).forEach(u=>mr.push({...mk(u),at:1+2*(dist(u,pt)-3)}));
+  const es=[],er=[];
+  rv.u.forEach(u=>{const d=dist(u,pt);if(d<=3&&es.length<8)es.push(mk(u));else if(d<=8)er.push({...mk(u),at:d<=3?2:1+2*(d-3)})});
+  S.war={i,def,sq:ms.map(m=>m.t),n:0,left:0,tot:1,en:es.length,bat:null,won:!es.length,ms,es,mr,er};
+  log((def?RIVALS[i].n+' attacca le tue truppe':'Attacco a '+RIVALS[i].n)+': '+ms.length+' reparti contro '+es.length+'.');
+  if(es.length)makeBattle();
+}
+/* ogni città decide quanti reparti mandare in base a quelli che ha */
+function aiDay(){
+  S.riv.forEach((_,i)=>syncRival(i));
+  S.riv.forEach((rv,i)=>{
+    const p=RIVALS[i],hostile=!rv.status||rv.status==='occ';
+    if(!rv.agr&&hostile&&S.turn>20&&rv.rel<25&&rv.u.length>=2&&Math.random()<.05){rv.agr=true;log('ALLARME: '+p.n+' mobilita '+(rv.u.length-Math.max(1,Math.floor(rv.u.length/3)))+' reparti (vedi la mappa).')}
+    if(rv.agr&&(!hostile||rv.rel>=40))rv.agr=false;
+    const keep=Math.max(1,Math.floor(rv.u.length/3));
+    rv.u.forEach((x,k)=>{
+      const mine=S.units.slice().sort((a,b)=>dist(a,x)-dist(b,x))[0];
+      let goal;
+      if(rv.agr&&k>=keep)goal=mine&&dist(mine,p)<=16?(c,r)=>dist({c,r},mine)<=1:(c,r)=>dist({c,r},HOME)<=2;
+      else if(mine&&hostile&&rv.rel<50&&dist(mine,p)<=5)goal=(c,r)=>dist({c,r},mine)<=1;
+      else goal=(c,r)=>c===p.c&&r===p.r;
+      const path=bfs(x,goal,i)||[];
+      for(let st=0;st<MVD&&st<path.length;st++){if(rv.agr&&S.units.some(m=>dist(m,x)<=2))break;x.c=path[st][0];x.r=path[st][1]}
+      if(x.hp<100)x.hp=Math.min(100,x.hp+(x.c===p.c&&x.r===p.r?10:3));
+    });
+  });
+  S.riv.forEach((rv,i)=>{
+    if(S.war||!rv.agr)return;
+    const t=S.units.find(m=>rv.u.some(x=>dist(x,m)<=2));
+    if(t)return startBattle(i,S.units.filter(m=>dist(m,t)<=3),true,t);
+    if(rv.u.some(x=>dist(x,HOME)<=2)){autoDefeat(i);rv.agr=false}
+  });
+}
+function drawArmies(){
+  if(!S.riv)return;
+  const show=(list,col,flag,name)=>{
+    const gr={};for(const u of list)(gr[u.c+','+u.r]??=[]).push(u);
+    for(const k in gr){const a=gr[k],[c,r]=k.split(',').map(Number),[x,wy]=pos(c,r),city=RIVALS.some(p=>p.c===c&&p.r===r)||(c===HOME.c&&r===HOME.r);
+      troop(x,wy-camY+(city?R*.95:0),a.length,col,flag,'')}
+  };
+  show(S.units,'#2f8ae8','#4aa8ff','Tuoi');
+  RIVALS.forEach((p,i)=>show(S.riv[i].u||[],p.col,'#f33',p.n));
+}
+
+/* ---------- COMANDI ---------- */
+let drag=null;
+cv.addEventListener('pointerdown',e=>{drag={y:e.clientY,cam:camY,moved:false};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const d=e.clientY-drag.y;if(Math.abs(d)>8)drag.moved=true;if(drag.moved){camY=drag.cam-d;clamp();draw()}});
+cv.addEventListener('pointercancel',()=>drag=null);
+cv.addEventListener('pointerup',e=>{
+  if(drag&&!drag.moved){
+    const q=cv.getBoundingClientRect(),x=e.clientX-q.left,y=e.clientY-q.top+camY;
+    let best=null,bd=R;
+    for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const p=pos(c,r),d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;best=[c,r]}}
+    if(best){sel=best;tab='casella';drawPanel();$('body').scrollTop=0;draw()}
+  }
+  drag=null;
+});
+cv.addEventListener('wheel',e=>{e.preventDefault();camY+=e.deltaY;clamp();draw()},{passive:false});
+const jump=d=>{camY+=d*H*.7;clamp();draw()};
+$('up').onclick=()=>jump(-1);$('dn').onclick=()=>jump(1);$('home').onclick=()=>centerOn(HOME.r);
+addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA')return;if(e.key==='ArrowUp')jump(-.3);if(e.key==='ArrowDown')jump(.3)});
+addEventListener('resize',resize);
+
+
+/* ---------- GUERRA E DIPLOMAZIA (fase 3) ---------- */
+const U={
+ f:{n:'Fanteria',i:'F',mv:1,min:1,rg:1,atk:36,def:1.15,cost:{},vs:{d:1.7,a:1.6,b:.8},d:'Lenta e solida. Forte contro droni e artiglieria.'},
+ b:{n:'Blindati',i:'B',mv:2,min:1,rg:2,atk:38,def:1.4,cost:{f:20},vs:{f:1.4,a:1.4},d:'Corazzati. Forti contro fanteria e artiglieria.'},
+ a:{n:'Artiglieria',i:'A',mv:1,min:2,rg:4,atk:34,def:.75,cost:{f:15,g:5},vs:{f:1.3,b:1.2},d:'Lunga gittata, ma non colpisce da vicino.'},
+ d:{n:'Droni',i:'D',mv:5,min:1,rg:1,atk:32,def:.8,cost:{g:12},vs:{b:1.8,a:1.6,f:.7},d:'Velocissimi, ma devono arrivare accanto.'}};
+const TACT={assalto:{n:'Assalto',d:'+25% attacco, -15% difesa'},difesa:{n:'Difesa',d:'+25% difesa, -10% attacco'},manovra:{n:'Aggiramento',d:'+1 movimento'}};
+const STATUS={'':'Indipendente',sub:'Sottomessa',ctrl:'Governo controllato',ally:'Alleata',occ:'Ti ha sconfitto'};
+const BW=7,BH=9;
+let plan={i:0,def:false,sq:['f','f']},pick=null;
+const garrisons=()=>(S.riv||[]).reduce((a,r)=>a+(r.gar||0),0);
+const warSol=()=>S.war?S.war.n:0;
+function migrateWar(){
+  for(const r of S.riv){if(r.status===undefined){r.status='';r.gar=0;r.taken=0;r.takenPop=0}}
+  if(S.war===undefined){S.war=null;S.raid=null}
+}
+const planCost=sq=>sq.reduce((a,t)=>{for(const p in U[t].cost)a[p]=(a[p]||0)+U[t].cost[p];return a},{});
+const foeUnits=i=>Math.floor(S.riv[i].sol/5);
+const maxSquads=()=>Math.min(8,Math.floor(homeSol()/5));
+
+function openPlan(i,def){
+  if(S.war)return openWar();
+  if(S.raid&&!def){toast('Sei sotto minaccia: prima pensa a difenderti.');return}
+  plan={i,def,sq:Array(Math.max(0,Math.min(maxSquads(),4))).fill('f')};drawWar();
+}
+function startWar(){
+  const{i,def,sq}=plan,cost=planCost(sq),rv=S.riv[i];
+  if(!sq.length||sq.length>maxSquads()||!canPay(cost))return;
+  pay(cost);
+  if(!def){
+    if(rv.status==='ally')log('Hai tradito l\'alleanza con '+RIVALS[i].n+'.');
+    if(rv.gar)rv.gar=0;
+    if(rv.status!=='occ')rv.status='';
+    rv.rel=0;S.riv.forEach((o,j)=>{if(j!==i&&!o.status)o.rel=Math.max(0,o.rel-8)});
+    log('Guerra a '+RIVALS[i].n+'! Le truppe sono in marcia.');
+  }
+  S.war={i,def,sq:sq.slice(),n:sq.length*5,left:def?0:TRAIT[i].days,tot:TRAIT[i].days,en:def&&S.raid?S.raid.n||0:0,bat:null,won:false};
+  trimWorkers();if(def){S.raid=null;makeBattle()}
+  closeWar();refresh();if(def)openWar();
+}
+function makeBattle(){
+  const w=S.war,ter={};
+  for(let r=2;r<BH-2;r++)for(let c=0;c<BW;c++){const x=Math.random();if(x<.13)ter[key(c,r)]='w';else if(x<.23)ter[key(c,r)]='h'}
+  const gap=1+Math.floor(Math.random()*3);
+  for(const c of [0,1,2,3,4,5,6])if(c<gap-1||c>gap+3)ter[key(c,4)]='a';
+  const units=[],cols=[3,2,4,1,5,0,6,3];
+  const put=(side,t,hp,sid,n)=>{const back=(t==='a');let r=side?(back?0:1):(back?BH-1:BH-2),c=cols[n%8];
+    while(units.some(u=>u.c===c&&u.r===r)){c=(c+1)%BW;if(c===cols[n%8])r+=side?1:-1}
+    units.push({side,t,hp,c,r,done:false,sid})};
+  w.ms.forEach((m,n)=>put(0,m.t,m.hp,m.id,n));
+  w.es.forEach((m,n)=>put(1,m.t,m.hp,m.id,n));
+  const res=w.mr.map(m=>({...m,side:0})).concat(w.er.map(m=>({...m,side:1})));
+  w.bat={ter,units,res,round:1,quiet:0,foe:false,act:null,mor:[100,100],tact:'difesa',deploy:true,msg:'Schiera i reparti nelle tue 3 file. Altri reparti arriveranno come rinforzi, i più vicini per primi.',n0:[w.ms.length,w.es.length],ally:false};
+}
+function reinforce(bt){
+  if(!bt.res||!bt.res.length)return;
+  const due=bt.res.filter(m=>m.at<=bt.round);bt.res=bt.res.filter(m=>m.at>bt.round);
+  for(const m of due){
+    let done=false;
+    for(const r of (m.side?[0,1,2]:[BH-1,BH-2,BH-3])){
+      for(let c=0;c<BW&&!done;c++)if(!bt.units.some(u=>u.hp>0&&u.c===c&&u.r===r)&&bt.ter[key(c,r)]!=='a'){bt.units.push({side:m.side,t:m.t,hp:m.hp,c,r,done:false,sid:m.id});done=true}
+      if(done)break;
+    }
+    if(done)bt.msg+=' · Rinforzi '+(m.side?'nemici':'tuoi')+': '+U[m.t].n+'.';
+  }
+}
+const unitAt=(c,r)=>S.war.bat.units.find(u=>u.c===c&&u.r===r&&u.hp>0);
+const bNeigh=(c,r)=>(r&1?[[-1,0],[1,0],[0,-1],[1,-1],[0,1],[1,1]]:[[-1,0],[1,0],[-1,-1],[0,-1],[-1,1],[0,1]]).map(d=>[c+d[0],r+d[1]]).filter(p=>p[0]>=0&&p[0]<BW&&p[1]>=0&&p[1]<BH);
+function dist(a,b){const cube=p=>{const x=p.c-(p.r-(p.r&1))/2;return[x,p.r,-x-p.r]};const p=cube(a),q=cube(b);return Math.max(...p.map((v,i)=>Math.abs(v-q[i])))}
+function reach(u){
+  const bt=S.war.bat,mv=U[u.t].mv+(!u.side&&bt.tact==='manovra'?1:0),cost={[key(u.c,u.r)]:0},q=[[u.c,u.r]];
+  while(q.length){const p=q.shift();for(const n of bNeigh(...p)){
+    const t=bt.ter[key(...n)];if(u.t!=='d'&&t==='a')continue;
+    const o=unitAt(...n);if(o&&o.side!==u.side&&u.t!=='d')continue;
+    const d=cost[key(...p)]+(u.t!=='d'&&t?2:1);
+    if(d<=Math.max(mv,1)&&(cost[key(...n)]===undefined||d<cost[key(...n)])){cost[key(...n)]=d;q.push(n)}
+  }}
+  // almeno un passo anche su terreno difficile
+  for(const n of bNeigh(u.c,u.r))if(bt.ter[key(...n)]!=='a'&&!unitAt(...n))cost[key(...n)]??=mv;
+  return Object.keys(cost).map(k=>k.split(',').map(Number)).filter(p=>{const o=unitAt(...p);return!o||o===u});
+}
+const rangeOf=u=>U[u.t].rg+(S.war.bat.ter[key(u.c,u.r)]==='h'&&U[u.t].rg>1?1:0);
+function canHit(u,v,from=u){const d=dist(from,v);return d>=U[u.t].min&&d<=rangeOf({t:u.t,c:from.c,r:from.r})}
+/* danno fisso, senza fortuna: si può calcolare prima, come a scacchi */
+function damage(a,v){
+  const bt=S.war.bat,t=bt.ter[key(v.c,v.r)],xp=1+S.xp/250;
+  let atk=U[a.t].atk*(.5+.5*a.hp/100)*(U[a.t].vs[v.t]||1)*(.8+bt.mor[a.side]/500);
+  let def=U[v.t].def*(t==='w'?1.35:t==='h'?1.2:1);
+  if(!a.side)atk*=xp*(bt.tact==='assalto'?1.25:bt.tact==='difesa'?.9:1);
+  if(!v.side)def*=xp*(bt.tact==='difesa'?1.25:bt.tact==='assalto'?.85:1);
+  if(a.side)atk*=diff().atk;
+  return Math.round(atk/def);
+}
+function hurt(v,d){
+  const bt=S.war.bat;v.hp=Math.max(0,v.hp-d);
+  if(!v.hp){bt.mor[v.side]=Math.max(0,bt.mor[v.side]-Math.ceil(85/bt.n0[v.side]));bt.mor[1-v.side]=Math.min(100,bt.mor[1-v.side]+5)}
+}
+function strike(a,v){
+  const d=damage(a,v);animStrike(a,v,v.hp,d);hurt(v,d);S.war.bat.quiet=0;
+  S.war.bat.msg=U[a.t].n+(a.side?' nemica':'')+' colpisce '+U[v.t].n+(v.side?' nemica':'')+': -'+d+(v.hp?'':' · reparto distrutto!');
+}
+function checkEnd(){
+  const bt=S.war.bat,alive=s=>bt.units.some(u=>u.side===s&&u.hp>0)||(bt.res||[]).some(m=>m.side===s);
+  if(!alive(1)||bt.mor[1]<=20)return finishBattle(true),true;
+  if(!alive(0)||bt.mor[0]<=20)return finishBattle(false),true;
+  return false;
+}
+const LIMIT=60;
+const strength=s=>S.war.bat.units.filter(u=>u.side===s&&u.hp>0).reduce((a,u)=>a+u.hp,0);
+/* caselle che il reparto v può colpire alla sua prossima mossa (un passo + uno sparo) */
+function threat(v){
+  const set=new Set(),spots=reach(v);
+  for(let r=0;r<BH;r++)for(let c=0;c<BW;c++)if(spots.some(p=>canHit(v,{c,r},{c:p[0],r:p[1]})))set.add(key(c,r));
+  return set;
+}
+/* sceglie la mossa migliore di una parte: sparo, passo+sparo, sparo+passo (ripiego) o due passi */
+function bestPlay(side){
+  const bt=S.war.bat,mine=bt.units.filter(u=>u.side===side&&u.hp>0),foes=bt.units.filter(u=>u.side!==side&&u.hp>0);
+  if(!mine.length||!foes.length)return null;
+  const zones=foes.map(f=>({f,z:threat(f)}));
+  const risk=(u,c,r,dead)=>{let max=0,sum=0;for(const{f,z}of zones){if(f===dead||!z.has(key(c,r)))continue;const d=damage(f,{...u,c,r});max=Math.max(max,d>=u.hp?d+35:d);sum+=d}return max+sum*.12};
+  const aggressive=(side===1&&S.war.def)||(side===0&&!S.war.def)||bt.round>16||bt.quiet>5;
+  const push=aggressive?4+Math.min(14,bt.quiet*1.2):1;
+  const gap=(u,c,r)=>Math.min(...foes.map(f=>Math.abs(dist({c,r},f)-U[u.t].rg)+((r<4)!==(f.r<4)&&u.t!=='d'?Math.abs(r-4)*.5:0)));
+  const gain=(u,v,c,r)=>{const d=damage({...u,c,r},v);return Math.min(d,v.hp)*1.3+(d>=v.hp?45:0)};
+  let best=null;
+  const offer=(score,u,steps)=>{score+=Math.random()*3;if(!best||score>best.score)best={score,u,steps}};
+  for(const u of mine){
+    const home={c:u.c,r:u.r},first=reach(u),cover=(c,r)=>{const t=bt.ter[key(c,r)];return t==='w'||t==='h'?5:0};
+    for(const[c,r]of first){
+      const moved=c!==u.c||r!==u.r;
+      for(const v of foes)if(canHit(u,v,{c,r})){
+        const dead=damage({...u,c,r},v)>=v.hp?v:null;
+        offer(gain(u,v,c,r)-risk(u,c,r,dead)*.8+cover(c,r),u,moved?[{c,r},{v}]:[{v}]);
+        if(!moved){u.c=c;u.r=r;for(const[a,b]of first)if(a!==c||b!==r)offer(gain(u,v,c,r)-risk(u,a,b,dead)*.8+cover(a,b),u,[{v},{c:a,r:b}])}
+      }
+    }
+    const far=new Map();
+    for(const[c,r]of first){
+      u.c=c;u.r=r;
+      for(const[a,b]of reach(u))if(!far.has(key(a,b)))far.set(key(a,b),[{c,r},{c:a,r:b}]);
+      u.c=home.c;u.r=home.r;
+    }
+    for(const steps of far.values()){
+      const{c,r}=steps[1];if(c===home.c&&r===home.r)continue;
+      const closer=gap(u,home.c,home.r)-gap(u,c,r);
+      offer(closer*push-risk(u,c,r)*.8+risk(u,home.c,home.r)*.5+cover(c,r)-4,u,steps[0].c===home.c&&steps[0].r===home.r?[steps[1]]:steps);
+    }
+  }
+  return best;
+}
+/* esegue un passo di una mossa calcolata */
+function doStep(u,s){if(s.v)strike(u,s.v);else{animMove(u,s.c,s.r);u.c=s.c;u.r=s.r}}
+function describe(p){
+  const k=p.steps.map(s=>s.v?'spara':'muove').join(' e ');
+  return U[p.u.t].n+' nemica '+k;
+}
+/* chiude la mia mossa e fa rispondere il nemico, con calma */
+let foeSel=null,spy=null,foeTimer=null;
+function endActivation(){
+  const bt=S.war.bat;bt.act=null;pick=null;spy=null;bt.quiet++;bt.foe=true;
+  bt.msg+=' — Ora tocca al nemico…';save();drawWar();enemyPlay();
+}
+function enemyPlay(){
+  clearTimeout(foeTimer);
+  const wait=(ms,fn)=>foeTimer=setTimeout(()=>{if(!S.war||!S.war.bat)return;if(busy())return wait(200,fn);fn()},ms);
+  wait(700,()=>{
+    const p=bestPlay(1);
+    if(!p)return passBack('Il nemico resta fermo.');
+    foeSel=p.u;S.war.bat.msg='👁 '+describe(p)+'…';drawWar();
+    const log_=[];let i=0;
+    const next=()=>{
+      if(i>=p.steps.length)return passBack(log_.join(' · '));
+      doStep(p.u,p.steps[i]);if(p.steps[i].v)log_.push(S.war.bat.msg);i++;
+      if(checkEnd()){foeSel=null;afterBattle();return}
+      drawWar();wait(600,next);
+    };
+    wait(900,next);
+  });
+}
+function passBack(text){
+  const bt=S.war.bat;bt.foe=false;bt.round++;reinforce(bt);
+  bt.msg=(text||'Il nemico ha mosso un reparto (cerchio viola).')+' — Tocca a te.';
+  if(bt.round>LIMIT){const won=S.war.def?strength(0)>=strength(1)*.6:strength(0)>strength(1)*1.3;finishBattle(won);afterBattle();return}
+  save();drawWar();
+}
+function finishBattle(won){
+  if(busy())ghost={bt:S.war.bat,i:S.war.i};
+  const w=S.war,bt=w.bat,rv=S.riv[w.i],name=RIVALS[w.i].n;
+  for(const u of bt.units){const q=(u.side?(rv.u||[]):S.units).find(x=>x.id===u.sid);if(q)q.hp=u.hp}
+  const dead=S.units.filter(x=>x.hp<=0).length,edead=(rv.u||[]).filter(x=>x.hp<=0).length;
+  S.units=S.units.filter(x=>x.hp>0);rv.u=(rv.u||[]).filter(x=>x.hp>0);rv.agr=false;
+  const lost=Math.min(S.sol,dead*5),elost=edead*5;
+  S.sol-=lost;S.pop-=lost;rv.sol=Math.max(5,rv.sol-elost);S.xp=Math.min(100,S.xp+(won?12:7));
+  w.bat=null;w.n=0;pick=null;
+  log((won?'Vittoria':'Sconfitta')+' contro '+name+'. Caduti: '+lost+' tuoi, '+elost+' nemici.');
+  if(won){w.won=true;
+    const loot=Math.min(Math.floor(rv.m*.25),1500);rv.m-=loot;S.m+=loot;log('Bottino: '+loot+' monete.');
+    if(rv.status==='occ'){S.m+=rv.taken;const back=Math.min(rv.takenPop,Math.max(0,housing()-S.pop));S.pop+=back;log('Riconquista! Recuperati '+rv.taken+' monete e '+back+' cittadini.');rv.taken=0;rv.takenPop=0;rv.status=''}
+    if(w.def){S.war=null;rv.rel=15;toast('Città difesa!')}
+  }else{
+    const m=Math.floor(S.m*(w.def?.35:.2)),p=Math.max(0,Math.min(Math.floor(S.pop*(w.def?.15:.08)),S.pop-S.sol-awaySellers()-8));
+    S.m-=m;S.pop-=p;rv.m+=m;rv.pop+=p;rv.taken+=m;rv.takenPop+=p;rv.status='occ';rv.rel=25;rv.gar=0;
+    log(name+' prende '+m+' monete e '+p+' cittadini. Allenati e riconquistali.');S.war=null;
+  }
+  trimWorkers();
+}
+function treaty(kind){
+  const w=S.war;if(!w||!w.won)return;const rv=S.riv[w.i],name=RIVALS[w.i].n;
+  if(kind==='ctrl'&&homeSol()<5){toast('Serve una guarnigione di 5 soldati.');return}
+  rv.gar=0;
+  if(kind==='loot'){const m=Math.floor(rv.m*.5);rv.m-=m;S.m+=m;S.f+=Math.floor(rv.st.f/2);rv.st.f/=2;rv.pop=Math.max(20,rv.pop-10);rv.status='';rv.rel=0;log('Saccheggio di '+name+': +'+m+' monete.')}
+  if(kind==='sub'){rv.status='sub';rv.rel=15;log(name+' è sottomessa e pagherà un tributo.')}
+  if(kind==='ctrl'){rv.status='ctrl';rv.gar=5;rv.rel=40;log(name+' ha ora un governo sotto il tuo controllo.')}
+  if(kind==='ally'){rv.status='ally';rv.rel=85;log('Alleanza firmata con '+name+'.')}
+  for(const p in rv.st)rv.st[p]=Math.round(rv.st[p]);
+  S.war=null;trimWorkers();closeWar();refresh();
+}
+const power=side=>S.war.bat.units.filter(u=>u.side===side&&u.hp>0).reduce((a,u)=>a+U[u.t].atk*U[u.t].def*u.hp/100,0)*(side?1:1+S.xp/150);
+function negotiate(kind){
+  const w=S.war,bt=w.bat,rv=S.riv[w.i];
+  if(kind==='resa'){
+    if(!w.def&&power(0)>power(1)*1.7){log(RIVALS[w.i].n+' si arrende senza combattere.');w.bat=null;w.n=0;w.won=true}
+    else bt.msg='Il nemico rifiuta la resa: le tue forze non lo spaventano abbastanza.';
+  }else if(S.m>=300){S.m-=300;rv.m+=300;rv.rel=30;log('Pace con '+RIVALS[w.i].n+' (300 monete).');S.war=null;closeWar();refresh();return}
+  else bt.msg='Per la pace servono 300 monete.';
+  save();drawWar();
+}
+function warDay(){
+  truceDay();
+  S.riv.forEach((rv,i)=>{
+    const n=RIVALS[i].n;
+    if(rv.status==='sub'){const t=Math.floor(20+rv.pop*.6);S.m+=t;log('Tributo da '+n+': +'+t+'.');if(Math.random()<.025){rv.status='';rv.rel=5;log(n+' si ribella!')}}
+    if(rv.status==='ctrl'){const t=Math.floor(15+rv.pop*.4);S.m+=t;S.f+=i===0?4:0;S.c+=i===1?5:0;S.w+=i===2?5:0;log('Entrate da '+n+': +'+t+'.');if(Math.random()<.004){rv.status='';rv.gar=0;rv.rel=15;log(n+' rovescia il governo controllato!')}}
+    if(rv.status==='ally'){rv.rel=Math.max(rv.rel,70);S.m+=12}
+  });
+  if(S.war&&!S.war.bat&&!S.war.won&&--S.war.left<=0){makeBattle();log('Le truppe sono davanti a '+RIVALS[S.war.i].n+'.')}
+  aiDay();
+}
+
+function autoDefeat(i){
+  const rv=S.riv[i],m=Math.floor(S.m*.35),p=Math.max(0,Math.min(Math.floor(S.pop*.15),S.pop-S.sol-awaySellers()-8));
+  S.m-=m;S.pop-=p;rv.m+=m;rv.pop+=p;rv.taken+=m;rv.takenPop+=p;rv.status='occ';rv.rel=30;S.raid=null;
+  log('Senza difese: '+RIVALS[i].n+' prende '+m+' monete e '+p+' cittadini.');trimWorkers();
+}
+/* blocca la fine del giorno se c'è una decisione militare da prendere */
+function warBlocks(){
+  if(fighting()||(S.war&&S.war.won)){openWar();return true}
+  if(S.raid&&S.raid.left<=0){if(maxSquads()<1){autoDefeat();refresh()}else{openPlan(S.raid.i,true)}return true}
+  return false;
+}
+
+/* tregua temporanea: la battaglia resta ferma e la città torna alle sue attività */
+const TRUCE=10;
+const fighting=()=>!!(S.war&&S.war.bat&&!S.war.truce);
+const canTruce=bt=>!bt.foe&&!bt.act&&(bt.truceAt===undefined||bt.round>=bt.truceAt+5);
+function startTruce(){
+  const w=S.war,bt=w&&w.bat;if(!bt||w.truce||!canTruce(bt))return;
+  w.truce=TRUCE;bt.truceAt=bt.round;
+  log('Tregua con '+RIVALS[w.i].n+' per '+TRUCE+' giorni. La battaglia è sospesa.');
+  closeWar();tab='esercito';refresh();toast('Tregua: hai '+TRUCE+' giorni. Riprendi quando vuoi da Esercito.');
+}
+function resumeWar(){
+  if(!S.war||!S.war.bat)return;
+  S.war.truce=0;S.war.bat.msg='La tregua è finita: tocca a te.';log('Riprende la battaglia con '+RIVALS[S.war.i].n+'.');
+  save();openWar();
+}
+function truceDay(){
+  const w=S.war;if(!w||!w.truce||!w.bat)return;
+  for(const u of w.bat.units)if(u.hp>0)u.hp=Math.min(100,u.hp+3);   // entrambi si curano
+  if(--w.truce<=0){w.truce=0;w.bat.msg='La tregua è scaduta: tocca a te.';log('La tregua con '+RIVALS[w.i].n+' è scaduta!')}
+}
+
+/* ---- schermata di guerra ---- */
+function openWar(){drawWar();if(S.war&&S.war.bat&&S.war.bat.foe)enemyPlay()}
+function closeWar(){$('war').style.display='none';pick=null;foeSel=spy=null;adviceCells=[];clearTimeout(foeTimer);resetAnim()}
+let BR=24,BX=0;
+const bPos=(c,r)=>{const hw=BR*Math.sqrt(3);return[BX+hw*(c+.5+(r&1)*.5),r*BR*1.5+BR+2]};
+const INTEL=['Ferralta usa blindati: porta droni e artiglieria. La sola fanteria viene travolta.',
+  'Portoverde usa artiglieria: porta droni, fanteria e blindati veloci.',
+  'Nivaria usa droni: porta molta fanteria.',
+  'Solmare usa fanteria: porta blindati e artiglieria.',
+  'Montebruno usa blindati: porta droni e artiglieria.',
+  'Aurelia usa droni e artiglieria: porta blindati e fanteria.'];
+const BEST=['dadbdafb','dbfdbfda','fffbffaf','bbabfbab','dadadbfb','bbfbbfab'];
+/* riempie i reparti con la scelta migliore che il magazzino può pagare */
+function suggest(){
+  plan.sq=[];
+  for(const t of BEST[plan.i].slice(0,maxSquads()))plan.sq.push(canPay(planCost([...plan.sq,t]))?t:'f');
+  if(plan.sq.some((t,n)=>t!==BEST[plan.i][n]))toast('Metallo o merci insufficienti: alcuni reparti sono di fanteria.');
+}
+function drawWar(){
+  const el=$('war');el.style.display='flex';
+  const w=S.war,h=$('wh'),f=$('wf'),cvw=$('wc');
+  if(!w){
+    cvw.style.display='none';
+    const rv=S.riv[plan.i],cost=planCost(plan.sq),max=maxSquads();
+    h.innerHTML=`<h3>${plan.def?'Difesa contro':'Guerra a'} ${RIVALS[plan.i].n}</h3><p>Reparti nemici schierati: ${plan.def&&S.raid?S.raid.n:foeUnits(plan.i)} (li vedi sulla mappa). Ogni reparto usa 5 soldati. Disponibili: ${homeSol()}.</p><p>🔎 <b>${INTEL[plan.i]}</b></p><div class="acts">${btn('suggest','Componi armata consigliata','',!max)}</div>`;
+    f.innerHTML=Object.keys(U).map(t=>{const u=U[t],n=plan.sq.filter(x=>x===t).length;
+      return`<div class="row"><span><b>${u.n} ×${n}</b><br><small>Mov ${u.mv} · Gittata ${u.min===u.rg?u.rg:u.min+'-'+u.rg}${Object.keys(u.cost).length?' · '+costTxt(u.cost):''}<br>${u.d}</small></span>${btn('sqm','−',t,!n)}${btn('sqp','+',t,plan.sq.length>=max)}</div>`}).join('')+
+      `<p>Reparti: ${plan.sq.length}/${max} · Equipaggiamento: ${costTxt(cost)||'gratuito'}</p>${max?'':'<p class="neg">Servono almeno 5 soldati liberi.</p>'}
+      <div class="acts">${btn('go','Schiera le truppe','',!plan.sq.length||!canPay(cost))}${plan.def?btn('pay','Paga il nemico (500)','',S.m<500)+btn('yield','Arrenditi'):btn('close','Annulla')}</div>`;
+    return;
+  }
+  const name=RIVALS[w.i].n;
+  if(w.won){
+    cvw.style.display='none';
+    h.innerHTML=`<h3>Vittoria su ${name}!</h3><p>Decidi il suo destino.</p>`;
+    f.innerHTML=[['sub','Sottomissione','Tributo alto ogni giorno. Rischio di ribellione.'],['ctrl','Governo controllato','Entrate e risorse, ribellioni rare. Restano 5 soldati di guarnigione.'],['ally','Alleanza','Rinforzi nelle battaglie, buoni prezzi, piccole entrate.'],['loot','Saccheggio','Molto denaro e metallo subito. Resterà nemica.']]
+      .map(o=>`<div class="row"><span><b>${o[1]}</b><br><small>${o[2]}</small></span>${btn('treaty','Scegli',o[0],o[0]==='ctrl'&&homeSol()<5)}</div>`).join('');
+    return;
+  }
+  const bt=w.bat;
+  if(!bt){closeWar();return}
+  cvw.style.display='block';
+  if(bt.act===undefined){bt.act=null;bt.foe=false;bt.quiet=0}
+  if(bt.act)pick=bt.units[bt.act.i];
+  h.innerHTML=`<div class="row"><span><b>${w.def?'Difesa':'Assalto a '+name}</b> · ${bt.deploy?'Schieramento':'Mossa '+bt.round+'/'+LIMIT+' · '+(bt.foe?'<b class="neg">tocca al nemico</b>':'<b class="pos">tocca a te</b>')}<br><small>Morale tuo <b class="pos">${bt.mor[0]}</b> · nemico <b class="neg">${bt.mor[1]}</b> (si ritira a 20)</small></span></div>`;
+  f.innerHTML=`<p>${esc(bt.msg)}</p>`+(bt.deploy?
+    `<div class="sel">${Object.keys(TACT).map(t=>`<button data-a="tact" data-v="${t}" class="${bt.tact===t?'on':''}">${TACT[t].n}<br><small>${TACT[t].d}</small></button>`).join('')}</div><div class="acts">${btn('fight','⚔ Inizia battaglia')}${w.def?'':btn('neg','Chiedi la resa','resa')}${btn('truce','⏸ Tregua','',!canTruce(bt))}${btn('neg','Pace (300)','tregua')}</div>`:
+    `<div class="acts">${btn('done','✔ Concludi mossa','',!bt.act||bt.foe)}${btn('undo','↶ Annulla passo','',!bt.act||!bt.act.from||bt.foe)}${btn('advise','💡 Consiglio','',!!bt.act||bt.foe)}${btn('zones',bt.zones?'Nascondi tiro':'👁 Tiro nemico')}${btn('truce','⏸ Tregua','',!canTruce(bt))}${btn('flee','Ritirata','',bt.foe)}</div>
+    <p><small>Una mossa a testa, con un solo reparto: <b>passo + sparo</b> oppure <b>due passi</b>. Pallino rosso = lì il nemico può colpirti. Alla mossa ${LIMIT} ${w.def?'vince chi difende se ha retto':'vinci solo se sei nettamente più forte'}.</small></p>`);
+  drawField();
+}
+function drawField(){
+  const live=S.war&&S.war.bat,bt=live||ghost&&ghost.bt;if(!bt)return;
+  const side=live?S.war.i:ghost.i,c2=$('wc'),box_=$('war');
+  const wd=box_.clientWidth,d=devicePixelRatio||1;
+  BR=Math.min(wd/(7.6*Math.sqrt(3)),box_.clientHeight*.6/14);BX=(wd-BR*Math.sqrt(3)*7.5)/2;
+  const ht=Math.ceil(BR*14+6);c2.width=wd*d;c2.height=ht*d;c2.style.height=ht+'px';
+  const x2=c2.getContext('2d');x2.setTransform(d,0,0,d,0,0);
+  const hex=(x,y,s)=>{x2.beginPath();hexPts(x,y,s).forEach((p,i)=>i?x2.lineTo(...p):x2.moveTo(...p));x2.closePath()};
+  const mine=live&&!bt.deploy&&!bt.foe,a=bt.act;
+  const moves=mine&&pick&&!(a&&(a.used>=2||(a.shot&&a.from)))?reach(pick).filter(p=>p[0]!==pick.c||p[1]!==pick.r).map(p=>key(...p)):[];
+  const danger=new Set(),red=new Set();
+  if(live){for(const e of bt.units)if(e.side&&e.hp>0){const z=threat(e);z.forEach(k=>danger.add(k));if(spy===e||bt.zones)z.forEach(k=>red.add(k))}}
+  x2.textAlign='center';x2.textBaseline='middle';
+  for(let r=0;r<BH;r++)for(let c=0;c<BW;c++){
+    const[x,y]=bPos(c,r),t=bt.ter[key(c,r)];
+    hex(x,y,BR-1);x2.fillStyle=t?TCOL[t]:'#7aa650';x2.fill();
+    if(bt.deploy&&r>=BH-3&&t!=='a'){x2.fillStyle='rgba(80,170,255,.3)';x2.fill()}
+    if(red.has(key(c,r))){x2.fillStyle='rgba(255,60,40,.36)';x2.fill()}
+    if(moves.includes(key(c,r))){x2.fillStyle='rgba(150,255,130,.45)';x2.fill();if(danger.has(key(c,r))){x2.fillStyle='#d81818';x2.beginPath();x2.arc(x,y+BR*.5,BR*.14,0,7);x2.fill()}}
+    if(mine&&adviceCells.includes(key(c,r))&&pick){x2.strokeStyle='#fff';x2.setLineDash([4,3]);x2.lineWidth=2;x2.stroke();x2.setLineDash([])}
+    if(t){x2.font=BR*.7+'px system-ui';x2.fillStyle='rgba(255,255,255,.75)';x2.fillText(t==='w'?'♣':t==='h'?'▲':'≈',x,y)}
+  }
+  for(const u of bt.units){
+    const v=shown(u);if(!v.hp)continue;const{x,y}=v,s=BR/20;
+    x2.save();x2.translate(x,y);x2.scale(s,s);
+    const col=u.side?RIVALS[side].col:'#2f8ae8',dark='#14202c';
+    const el=(a,b,rx,ry,f)=>{x2.fillStyle=f;x2.beginPath();x2.ellipse(a,b,rx,ry,0,0,7);x2.fill()},rc=(a,b,w_,h_,f)=>{x2.fillStyle=f;x2.fillRect(a,b,w_,h_)};
+    
+    el(0,6,14,5,'rgba(0,0,0,.35)');el(0,4,13,5,col);
+    if(u.t==='f')for(const a of[-6,0,6]){rc(a-2,-6,4,9,col);el(a,-8,2.6,2.6,'#f0c8a0');rc(a+1,-5,5,1.5,dark)}
+    if(u.t==='b'){rc(-11,-1,22,6,dark);rc(-9,-6,18,6,col);rc(-4,-10,9,5,col);rc(4,-9,11,2,dark)}
+    if(u.t==='a'){el(-5,3,4,4,dark);el(5,3,4,4,dark);rc(-7,-3,12,5,col);x2.strokeStyle=dark;x2.lineWidth=3;x2.beginPath();x2.moveTo(-1,-2);x2.lineTo(11,-13);x2.stroke()}
+    if(u.t==='d'){for(const a of[[-9,-12],[9,-12],[-9,-3],[9,-3]])el(a[0],a[1],5,1.8,'rgba(230,240,255,.8)');x2.strokeStyle=dark;x2.lineWidth=2;x2.beginPath();x2.moveTo(-9,-12);x2.lineTo(9,-3);x2.moveTo(9,-12);x2.lineTo(-9,-3);x2.stroke();el(0,-7.5,5,4,col)}
+    x2.globalAlpha=1;rc(-12,10,24,4,'#300');rc(-12,10,24*v.hp/100,4,u.side?'#ff7a5a':'#6ee86e');
+    x2.font='bold 9px system-ui';x2.fillStyle='#fff';x2.fillText(U[u.t].i,-13,-10);
+    x2.restore();
+    if(pick===u){hex(x,y,BR-2);x2.strokeStyle='#ffe05a';x2.lineWidth=3;x2.stroke()}
+    if(live&&foeSel===u){hex(x,y,BR-3);x2.strokeStyle='#e060ff';x2.lineWidth=3;x2.stroke()}
+    if(mine&&pick&&u.side&&!(a&&a.shot)&&canHit(pick,u)){
+      const d=damage(pick,u),m=U[pick.t].vs[u.t]||1,txt=d>=u.hp?'☠ -'+d:'-'+d;
+      hex(x,y,BR-2);x2.strokeStyle='#ff3030';x2.lineWidth=3;x2.stroke();
+      x2.font='bold 13px system-ui';x2.lineWidth=4;x2.strokeStyle='#000';x2.fillStyle=m>1?'#7dff7d':m<1?'#ff9a9a':'#fff';
+      x2.strokeText(txt,x,y+BR*.15);x2.fillText(txt,x,y+BR*.15)}
+  }
+  drawFx(x2);
+}
+function tapField(c,r){
+  adviceCells=[];foeSel=null;
+  const w=S.war;if(!w||!w.bat)return;const bt=w.bat,u=unitAt(c,r);
+  if(bt.deploy){
+    if(u&&!u.side){if(pick&&pick!==u){[pick.c,u.c]=[u.c,pick.c];[pick.r,u.r]=[u.r,pick.r];pick=null}else pick=u;spy=null}
+    else if(u){spy=u;pick=null;bt.msg=info(u)}
+    else if(pick&&r>=BH-3&&bt.ter[key(c,r)]!=='a'){pick.c=c;pick.r=r;pick=null}
+  }else if(!bt.foe){
+    const act=bt.act,cur=act?bt.units[act.i]:null;
+    if(u&&u.side){
+      if(cur&&!act.shot&&canHit(cur,u)){
+        strike(cur,u);act.shot=true;act.used++;
+        if(checkEnd()){afterBattle();return}
+        if(act.used>=2)return endActivation();
+        bt.msg+=' · Puoi ancora fare un passo, oppure Concludi.';
+      }else if(pick&&!act&&canHit(pick,u)){
+        bt.act={i:bt.units.indexOf(pick),used:0,shot:false,from:null};return tapField(c,r);
+      }else{spy=spy===u?null:u;bt.msg=info(u)+' In rosso le caselle che può colpire alla sua mossa.'}
+    }else if(u){
+      if(cur&&u!==cur)bt.msg='Stai muovendo '+U[cur.t].n+': completa la mossa o premi Concludi.';
+      else{pick=u;spy=null;bt.msg=info(u)}
+    }else if(pick&&reach(pick).some(p=>p[0]===c&&p[1]===r)){
+      const a=bt.act||(bt.act={i:bt.units.indexOf(pick),used:0,shot:false,from:null});
+      a.from={c:pick.c,r:pick.r};animMove(pick,c,r);pick.c=c;pick.r=r;a.used++;spy=null;
+      if(a.used>=2)a.last=true;
+      bt.msg=a.used>=2?'Due azioni usate. Conferma con Concludi (o Annulla il passo).':a.shot?'Passo fatto. Premi Concludi.':'1 azione rimasta: spara, fai un altro passo, oppure Concludi.';
+    }else if(!bt.act){pick=null;spy=null}
+  }
+  save();drawWar();
+}
+const info=u=>U[u.t].n+(u.side?' nemica':'')+' ('+u.hp+'%): passo '+U[u.t].mv+', gittata '+(U[u.t].min===rangeOf(u)?rangeOf(u):U[u.t].min+'-'+rangeOf(u))+'.';
+function undoStep(){
+  const bt=S.war.bat,a=bt.act;if(!a||!a.from||bt.foe)return;
+  const u=bt.units[a.i];u.c=a.from.c;u.r=a.from.r;a.from=null;a.used--;a.last=false;pick=u;
+  if(!a.used)bt.act=null;bt.msg='Passo annullato.';
+}
+function advise(){
+  const bt=S.war.bat;if(bt.foe||bt.act)return;
+  const p=bestPlay(0);if(!p)return;
+  pick=p.u;spy=null;
+  bt.msg='💡 '+U[p.u.t].n+' (cerchio giallo): '+p.steps.map(s=>s.v?'spara a '+U[s.v.t].n:'passo '+(s.r<p.u.r?'avanti':s.r>p.u.r?'indietro':'di lato')).join(', poi ')+'.';
+  adviceCells=p.steps.map(s=>s.v?key(s.v.c,s.v.r):key(s.c,s.r));
+}
+let adviceCells=[];
+function afterBattle(){
+  save();
+  if(busy()&&ghost){afterAnim=()=>{ghost=null;afterBattle()};return}
+  if(S.war&&(S.war.bat||S.war.won))drawWar();
+  else{closeWar();tab='console';refresh();toast(S.log[0].replace(/^G\d+: /,''))}
+}
+const WACT={
+  sqp(t){if(plan.sq.length<maxSquads())plan.sq.push(t)},
+  sqm(t){const i=plan.sq.indexOf(t);if(i>=0)plan.sq.splice(i,1)},
+  go(){startWar();return true},
+  close(){closeWar();return true},
+  pay(){if(S.m>=500){S.m-=500;S.riv[plan.i].m+=500;S.riv[plan.i].rel=35;S.raid=null;log('Hai pagato per evitare l\'attacco.');closeWar();refresh()}return true},
+  yield(){autoDefeat();closeWar();refresh();return true},
+  treaty(k){treaty(k);return true},
+  tact(t){S.war.bat.tact=t},
+  fight(){const bt=S.war.bat;bt.deploy=false;bt.msg='Muovi tu per primo: scegli UN reparto.';pick=null;spy=null},
+  neg(k){negotiate(k);return true},
+  done(){if(S.war.bat.act&&!S.war.bat.foe)endActivation();return true},
+  undo(){undoStep()},
+  advise(){advise()},
+  zones(){S.war.bat.zones=!S.war.bat.zones},
+  suggest(){suggest()},
+  truce(){startTruce();return true},
+  flee(){if(confirm('Ritirarsi? Conta come sconfitta.')){finishBattle(false);afterBattle()}return true}
+};
+$('war').onclick=e=>{
+  if(busy())return;
+  if(S.war&&S.war.bat&&S.war.bat.foe)return;
+  const b=e.target.closest('button');
+  if(b){if(b.disabled)return;if(!WACT[b.dataset.a](b.dataset.v)){save();drawWar()}return}
+  if(e.target.id!=='wc')return;
+  const q=e.target.getBoundingClientRect(),x=e.clientX-q.left,y=e.clientY-q.top;
+  for(let r=0;r<BH;r++)for(let c=0;c<BW;c++){const p=bPos(c,r);if(Math.hypot(p[0]-x,p[1]-y)<BR*.9)return tapField(c,r)}
+};
+function warPanel(){
+  let h='<h3>Guerra e diplomazia</h3>';
+  if(S.raid)h+=`<p class="neg">⚠ ${RIVALS[S.raid.i].n} attacca con ${S.raid.n||'?'} reparti ${S.raid.left>0?'tra '+S.raid.left+' giorni':'ORA'}.</p>`;
+  if(S.war&&S.war.truce)h+=`<p class="pos">⏸ Tregua con ${RIVALS[S.war.i].n}: ancora ${S.war.truce} giorni. I reparti si curano (anche i suoi) e i soldati restano al fronte.</p><div class="acts">${btn('resume','⚔ Riprendi la battaglia')}${btn('peace','Firma la pace (300)','',S.m<300)}</div>`;
+  else if(S.war)h+=`<p>Campagna contro ${RIVALS[S.war.i].n}: ${S.war.bat||S.war.won?'in attesa dei tuoi ordini':'in marcia, '+S.war.left+' giorni'}.</p>${S.war.bat||S.war.won?`<div class="acts">${btn('warOpen','Apri il campo')}</div>`:''}`;
+  S.riv.forEach((r,i)=>{h+=`<div class="row"><span><b>${RIVALS[i].n}</b> · ${STATUS[r.status]}<br><small>Soldati ${r.sol} · Reparti ${r.u?r.u.length:0} · Rapporti ${mood(r.rel)}${r.agr?' · <b class="neg">in marcia contro di te</b>':''}</small></span>${allyBtn(i)}${btn('drill','Manovre',i,r.rel<50||S.m<150||homeSol()<5||S.xp>=100)}${btn('go','📍 Mappa',RIVALS[i].r)}</div>`});
+  return h+'<p><small>Manovre congiunte (150 monete): +10 esperienza. Servono 5 soldati e rapporti da Neutrali in su.<br>Alleanza: serve che i rapporti siano almeno 80 (commercia e invia doni per migliorarli).</small></p>';
+}
+
+
+/* ---------- RIFINITURA (fase 4) ---------- */
+const DIFF=[{n:'Facile',atk:.7,grow:.5},{n:'Normale',atk:.82,grow:1},{n:'Difficile',atk:1,grow:1.7}];
+const diff=()=>DIFF[S.diff??1];
+const foodCap=()=>500+count('fatt')*150+count('alle')*100;
+const GOALS=[
+ ['casa','Costruisci una nuova casa',()=>count('casa')>5,80],
+ ['mini','Apri una miniera',()=>count('mini')>0,120],
+ ['fabb','Avvia una fabbrica',()=>count('fabb')>0,150],
+ ['trade','Concludi uno scambio con un\'altra città',()=>S.log.some(l=>l.includes('Rientrata da')),150],
+ ['ally1',"Stringi un'alleanza pacifica",()=>S.riv.some(r=>r.status==='ally'),300],
+ ['pop','Raggiungi 80 abitanti',()=>S.pop>=80,250],
+ ['army','Arruola 20 soldati',()=>S.sol>=20,250],
+ ['win','Vinci contro una città',()=>S.riv.some(r=>['sub','ctrl'].includes(r.status))||S.log.some(l=>l.includes('Vittoria contro')),500],
+ ['rich','Accumula 10.000 monete',()=>S.m>=10000,500],
+ ['dom','Lega a te tutte le città',()=>S.riv.every(r=>['sub','ctrl','ally'].includes(r.status)),2000]];
+function checkGoals(){
+  for(const[id,n,ok,prize]of GOALS)if(!S.goals.includes(id)&&ok()){
+    S.goals.push(id);S.m+=prize;log('🏆 Obiettivo: '+n+' (+'+prize+' monete).');sfx('goal');
+    setTimeout(()=>toast(id==='dom'?'👑 VITTORIA FINALE! Domini la regione al giorno '+S.turn+'. Puoi continuare a giocare.':'🏆 '+n+': +'+prize+' monete'),60);
+  }
+}
+function viewGoals(){
+  const todo=GOALS.filter(g=>!S.goals.includes(g[0]));
+  return`<h3>Obiettivi ${S.goals.length}/${GOALS.length}</h3>`+(todo.length?todo.slice(0,3).map(g=>`<p>◻ ${g[1]} <small>(+${g[3]})</small></p>`).join(''):'<p>👑 Tutti completati!</p>');
+}
+
+/* suoni sintetizzati */
+let AC=null,mute=false;
+try{mute=localStorage.getItem('dominio_mute')==='1'}catch(e){}
+function tone(f,d,type,vol,when=0,to){
+  const o=AC.createOscillator(),a=AC.createGain(),t=AC.currentTime+when;
+  o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);
+  a.gain.setValueAtTime(vol,t);a.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(a);a.connect(AC.destination);o.start(t);o.stop(t+d);
+}
+function sfx(k,when=0){
+  if(mute||!AC)return;
+  if(k==='day'){tone(440,.12,'sine',.08);tone(660,.18,'sine',.08,.1)}
+  if(k==='build'){tone(180,.08,'square',.07);tone(240,.1,'square',.07,.1)}
+  if(k==='shot')tone(220,.25,'sawtooth',.09,when,40);
+  if(k==='goal')[523,659,784].forEach((f,i)=>tone(f,.25,'triangle',.1,i*.12));
+}
+addEventListener('pointerdown',()=>{try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}});
+
+/* animazioni di battaglia: lo stato cambia subito, la scena lo racconta in sequenza */
+let fx=[],anim=new Map(),busyUntil=0,clock=0,running=false,ghost=null,afterAnim=null;
+const now=()=>performance.now();
+const busy=()=>now()<busyUntil;
+function slot(ms){const t=Math.max(now(),clock);clock=t+ms;busyUntil=Math.max(busyUntil,clock+250);runAnim();return t}
+function animMove(u,c,r){
+  if(u.c===c&&u.r===r)return;
+  const a=anim.get(u)||{hits:[]};a.move={c:u.c,r:u.r,t:slot(500)};anim.set(u,a);
+}
+function animStrike(a,v,before,dmg){
+  const t=slot(420),e=anim.get(v)||{hits:[]};e.hits.push({before,t:t+220});anim.set(v,e);
+  fx.push({from:{c:a.c,r:a.r},to:{c:v.c,r:v.r},t,dmg,type:a.t});sfx('shot',(t-now())/1000);
+}
+function shown(u){
+  const a=anim.get(u),n=now();let[x,y]=bPos(u.c,u.r),hp=u.hp;
+  if(a){
+    if(a.move){const p=Math.max(0,Math.min(1,(n-a.move.t)/500)),q=bPos(a.move.c,a.move.r);x=q[0]+(x-q[0])*p;y=q[1]+(y-q[1])*p}
+    const h=a.hits.find(h=>n<h.t);if(h)hp=h.before;
+  }
+  return{x,y,hp};
+}
+function drawFx(x2){
+  const n=now();
+  for(const f of fx){
+    const p=(n-f.t)/220;if(p<0||p>3.5)continue;
+    const a=bPos(f.from.c,f.from.r),b=bPos(f.to.c,f.to.r);
+    if(p<1){
+      const x=a[0]+(b[0]-a[0])*p,y=a[1]+(b[1]-a[1])*p-(f.type==='a'?Math.sin(p*Math.PI)*BR*2:0);
+      x2.strokeStyle='#ffe680';x2.lineWidth=2;x2.beginPath();x2.moveTo(x-(b[0]-a[0])*.08,y-(b[1]-a[1])*.08);x2.lineTo(x,y);x2.stroke();
+      x2.fillStyle='#fff';x2.beginPath();x2.arc(x,y,f.type==='a'?4:2.5,0,7);x2.fill();
+    }else{
+      const q=(p-1)/2.5;
+      x2.globalAlpha=Math.max(0,1-q*1.6);
+      for(let i=0;i<7;i++){const an=i*.9;x2.fillStyle=i%2?'#ff8a20':'#ffe040';x2.beginPath();x2.arc(b[0]+Math.cos(an)*BR*q,b[1]+Math.sin(an)*BR*q,BR*.22*(1-q*.5),0,7);x2.fill()}
+      x2.globalAlpha=Math.max(0,1-q*q);x2.font='bold 15px system-ui';x2.lineWidth=3;x2.strokeStyle='#000';x2.fillStyle='#fff';
+      x2.strokeText('-'+f.dmg,b[0],b[1]-BR*.6-q*18);x2.fillText('-'+f.dmg,b[0],b[1]-BR*.6-q*18);x2.globalAlpha=1;
+    }
+  }
+}
+function runAnim(){
+  if(running)return;running=true;
+  const step=()=>{
+    const bt=(S.war&&S.war.bat)||(ghost&&ghost.bt);
+    if(bt&&$('war').style.display!=='none')drawField();
+    if(busy())return requestAnimationFrame(step);
+    running=false;fx=[];anim=new Map();
+    if(afterAnim){const f=afterAnim;afterAnim=null;f()}
+    else if(S.war&&S.war.bat)drawField();
+  };
+  requestAnimationFrame(step);
+}
+function resetAnim(){fx=[];anim=new Map();busyUntil=clock=0;ghost=null;afterAnim=null}
+
+/* mappa viva: acqua, fumo e cittadini in movimento */
+function living(k,c,r,b,t){
+  const s=now()/1000+hash(c,r,11)*9;
+  if(t==='a'){g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=1;const o=Math.sin(s*1.5)*3;g.beginPath();g.moveTo(-7+o,5);g.quadraticCurveTo(o,2,7+o,5);g.stroke()}
+  if(!b)return;
+  if(b.t==='fabb'&&b.w)for(let i=0;i<3;i++){const p=(s*.35+i/3)%1;oval(-5+p*7,-16-p*14,2+p*3,2+p*2.4,`rgba(235,235,240,${.7*(1-p)})`)}
+  if(b.w){const x=Math.sin(s*.8)*9;person(x,12,['#d04040','#3a70c0','#e0a020','#3a8a4a'][(c+r)%4])}
+}
+setInterval(()=>{if(!document.hidden&&$('war').style.display!=='flex'&&!drag)draw()},120);
+
+/* ---------- AVVIO ---------- */
+const resumed=load();
+if(!resumed)newGame();
+resize();centerOn(HOME.r);refresh();
+if(fighting()||(S.war&&S.war.won))openWar();
+toast(resumed?'Bentornato! Giorno '+S.turn+'.':'Tocca un esagono per iniziare.');
+</script>
+</body>
+</html>
