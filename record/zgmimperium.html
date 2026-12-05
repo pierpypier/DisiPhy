@@ -74,6 +74,10 @@ const B={
  merc:{n:'Mercato',jobs:5,cost:{m:250,w:50},d:'Ogni addetto rende 2 monete e vende fino a 3 merci a 10.'},
  scuo:{n:'Scuola',jobs:3,cost:{m:300,w:50,f:10},d:'+5% produzione se al completo (massimo +20%).'},
  ospe:{n:'Ospedale',jobs:4,cost:{m:400,w:60,f:20},d:'Più nascite se ha personale (contano fino a 3).'},
+ pesc:{n:'Pontile da pesca',jobs:4,cost:{m:150,w:60},d:'8 cibo per pescatore. Solo accanto al fiume.'},
+ porto:{n:'Porto fluviale',jobs:5,cost:{m:400,w:120,f:30},d:'6 monete per addetto. Solo accanto al fiume.'},
+ campo:{n:'Campo sportivo',jobs:0,cost:{m:200,w:40},d:'+4 buonumore (massimo 5 campi).'},
+ stad:{n:'Stadio',jobs:4,cost:{m:2000,w:300,f:200,g:50},d:'+15 buonumore se ha personale (massimo 3).'},
  case:{n:'Caserma',jobs:0,cost:{m:300,w:50,f:30},d:'Permette di arruolare 20 soldati.'}
 };
 const RES={m:'monete',c:'cibo',w:'legno',f:'metallo',g:'merci'};
@@ -288,23 +292,24 @@ const rivalAt=(c,r)=>RIVALS.find(p=>(p.c===c&&p.r===r)||neigh(p.c,p.r).some(n=>n
 
 function trimWorkers(){
   let over=-idle();
-  for(const t of ['scuo','muni','merc','fabb','ospe','mini','segh','alle','fatt'])
+  for(const t of ['stad','porto','scuo','muni','merc','fabb','ospe','mini','segh','pesc','alle','fatt'])
     for(const k of list(t)){if(over<=0)return;const n=Math.min(over,S.b[k].w);S.b[k].w-=n;over-=n}
 }
 function autoAssign(){
   for(const k in S.b)S.b[k].w=0;
   let free=civ()-awaySellers();
-  for(const t of ['fatt','alle','segh','mini','merc','fabb','ospe','muni','scuo'])
+  for(const t of ['fatt','pesc','alle','segh','mini','merc','porto','fabb','ospe','muni','scuo','stad'])
     for(const k of list(t)){const n=Math.min(free,B[t].jobs);S.b[k].w=n;free-=n}
 }
 /* calcola la giornata senza modificare lo stato: usata anche per le previsioni */
 function simulate(){
   const r={m:S.m,c:S.c,w:S.w,f:S.f,g:S.g};
   const schools=list('scuo').filter(k=>S.b[k].w>=B.scuo.jobs).length;
-  const eff=1+Math.min(.2,schools*.05);
+  const eff=1+Math.min(.2,schools*.05)+joyBonus();
   const workers=t=>list(t).reduce((a,k)=>a+S.b[k].w,0);
   for(const k of list('fatt'))r.c+=S.b[k].w*(map[k]==='t'?9:6)*eff;
   r.c+=workers('alle')*5*eff;r.m+=workers('alle')*2;
+  r.c+=workers('pesc')*8*eff;r.m+=workers('porto')*6;
   r.w+=workers('segh')*3*eff;r.f+=workers('mini')*2*eff;
   const made=Math.floor(Math.min(workers('fabb'),r.w,r.f));
   r.w-=made;r.f-=made;r.g+=made*2;
@@ -330,7 +335,7 @@ function endTurn(){
   if(broke&&homeSol()){const n=Math.min(homeSol(),Math.ceil(S.sol*.2));S.sol-=n;log('Casse vuote: '+n+' soldati tornano civili.')}
   const hosp=Math.min(3,list('ospe').filter(k=>S.b[k].w>0).length);
   if(!hungry&&S.c>0&&S.pop<housing()){
-    S.birth+=S.pop*(.015+hosp*.008);
+    S.birth+=S.pop*(.015+hosp*.008)*(1+joyBonus()*3);
     const n=Math.min(Math.floor(S.birth),housing()-S.pop);
     if(n>0){S.pop+=n;S.birth-=n;log(n===1?'1 nuovo nato.':n+' nuovi nati.')}
   }
@@ -341,7 +346,7 @@ function endTurn(){
     else if(ev===1){S.m+=120;log('Contributo straordinario: +120 monete.')}
     else{const n=Math.min(S.w,30);S.w-=n;log('Incendio in magazzino: -'+n+' legno.')}
   }
-  caravansTurn();rivalsTurn();warDay();empireTurn();sfx('day');
+  caravansTurn();rivalsTurn();warDay();empireTurn();joyTurn();sfx('day');
   for(const u of S.units){u.mv=MVD;if(u.hp<100)u.hp=Math.min(100,u.hp+(S.own[key(u.c,u.r)]?10:3))}
   marchHome();
   S.riv.forEach((rv,i)=>{if(!rv.status&&rv.rel>0&&S.units.some(u=>dist(u,RIVALS[i])<=2)){rv.rel=Math.max(0,rv.rel-2);log('I tuoi reparti vicino a '+RIVALS[i].n+' la innervosiscono (-2 rapporti).')}});
@@ -389,7 +394,7 @@ function buildable(k){
   if(t==='a'||t==='h')return[];
   if(t==='w')return['segh'];
   if(t==='o')return['mini'];
-  return['casa','fatt','alle','fabb','merc','scuo','ospe','case'];
+  return['casa','fatt','alle','fabb','merc','scuo','ospe','case','campo','stad',...(byRiver(k)?['pesc','porto']:[])];
 }
 const ACT={
   claim(){const[c,r]=sel,k=key(c,r),cost=claimCost(k);if(claimable(c,r)&&canPay(cost)){pay(cost);S.own[k]=1;log('Nuovo terreno acquisito: '+TERR[map[k]]+'.')}},
@@ -439,6 +444,7 @@ const ACT={
   score(){showScore()},
   palace(){if(!canPalace())return;pay(PAL_COST);S.pal={built:S.turn,next:S.turn};sfx('build');party=now()+5000;log('🏛 Il Palazzo Imperiale è costruito!');sendDelegations();centerOn(PAL.r,PAL.c)},
   sendhome(){sendHome()},
+  event(id){runEvent(id)},
   savefile(){
     const a=document.createElement('a'),url=URL.createObjectURL(new Blob([btoa(unescape(encodeURIComponent(JSON.stringify(S))))],{type:'text/plain'}));
     a.href=url;a.download='imperium-giorno-'+S.turn+'.txt';document.body.appendChild(a);a.click();a.remove();
@@ -514,7 +520,7 @@ function viewArmy(){
   ${count('case')?'':'<p>Costruisci una caserma per arruolare.</p>'}
   <div class="acts">${btn('recruit','Arruola 5 (200)','',barracks()-S.sol<1||S.m<200)}${btn('train','Esercitazione ('+S.sol*5+')','',!S.sol||S.m<S.sol*5||S.xp>=100)}${btn('dismiss','Congeda 5','',!homeSol())}</div><div class="acts">${btn('recallall','🏠 Richiama tutti i reparti ('+S.units.length+')','',!S.units.length||!!S.war)}</div><h3>Schiera un reparto (5 soldati)</h3><div class="acts">${Object.keys(U).map(t=>btn('deploy','+ '+U[t].n+(Object.keys(U[t].cost).length?' ('+costTxt(U[t].cost)+')':''),t,homeSol()<5||!canPay(U[t].cost))).join('')}</div><p><small>I reparti compaiono nella tua città: muovili sulla mappa (${MVD} caselle al giorno) e attacca da entro 3 caselle. Gli eserciti si scontrano ovunque si incontrino.</small></p></div>`;
 }
-function viewLog(){return imperialPanel()+viewGoals()+`<h3>Console · Giorno ${S.turn}</h3>`+S.log.map(l=>`<p>${esc(l)}</p>`).join('')}
+function viewLog(){return funPanel()+imperialPanel()+viewGoals()+`<h3>Console · Giorno ${S.turn}</h3>`+S.log.map(l=>`<p>${esc(l)}</p>`).join('')}
 function viewMenu(){
   return`<h3>Mappa</h3><div class="acts">${btn('go','La mia città',HOME.c+':'+HOME.r)}${btn('go','👑 Zona imperiale',PAL.c+':'+PAL.r)}${RIVALS.map(p=>btn('go',p.n,p.c+':'+p.r)).join('')}</div>
   <h3>Difficoltà</h3><div class="sel">${DIFF.map((d,i)=>`<button data-a="diff" data-v="${i}" class="${S.diff===i?'on':''}">${d.n}</button>`).join('')}</div>
@@ -569,6 +575,10 @@ function tree(x,y,s){oval(x+2,y,s,s*.4,'rgba(0,0,0,.3)');box(x-1,y-3,2,3,'#6a442
 function mountain(ore){poly([[-13,8],[-2,-12],[4,8]],'#a8b0ba');poly([[-2,-12],[12,8],[4,8]],'#5c6470');poly([[-5,-6],[-2,-12],[2,-6],[-1,-7]],'#fff');
   if(ore)for(const p of[[-6,4],[1,1],[7,6]]){poly([[p[0],p[1]-3],[p[0]+3,p[1]],[p[0],p[1]+3],[p[0]-3,p[1]]],'#ffc23a')}}
 const ART={
+  pesc(){box(-11,3,22,4,'#a87848');for(const x of[-9,-1,7])box(x,6,2,5,'#6a4428');house(-5,2,9,6,'#d8c8a0','#9a8a68','#3a70a0');person(6,3,'#e0a020');g.strokeStyle='#eee';g.lineWidth=.7;g.beginPath();g.moveTo(7,-2);g.lineTo(13,-7);g.lineTo(13,8);g.stroke()},
+  porto(){box(-13,5,26,4,'#8a6a48');house(-5,4,12,9,'#c8b090','#8c7858','#2a5a8a');box(6,-12,2,17,'#555');box(0,-12,10,2,'#e0a020');box(1,-10,.8,6,'#333');box(-1,-5,5,4,'#a85a30');box(7,1,6,4,'#c84c3a')},
+  campo(){box(-12,-7,24,16,'#4cae48');g.strokeStyle='#fff';g.lineWidth=.8;g.strokeRect(-10,-5,20,12);g.beginPath();g.moveTo(0,-5);g.lineTo(0,7);g.moveTo(3,1);g.arc(0,1,3,0,7);g.stroke();person(-5,5,'#d04040');person(5,2,'#3a6ad0');oval(1,4,1.4,1.4,'#fff')},
+  stad(){oval(0,2,14,11,'#c8ccd4');oval(0,1,11,8,'#8a3a3a');oval(0,1,8,5.5,'#4cae48');g.strokeStyle='#fff';g.lineWidth=.7;g.beginPath();g.moveTo(0,-4);g.lineTo(0,6);g.stroke();for(const x of[-13,12]){box(x,-13,1.2,14,'#ddd');box(x-1.5,-15,4,3,'#ffe9a0')}},
   muni(){house(-1,8,19,11,'#eee6d2','#b4a88c','#c8503c');oval(-1,-9,4,4,'#4a9a8a');box(-1.5,-19,1,7,'#ddd');box(-.5,-19,6,4,'#4aa8ff')},
   casa(){house(-5,3,9,7,'#e8c090','#a87c58','#b8442e');house(4,9,9,7,'#d8d0c0','#948c7c','#9a5a30')},
   fatt(){for(let i=0;i<5;i++)box(-12,-6+i*3.4,24,2,i%2?'#d8b840':'#8aaa34');house(-4,2,10,6,'#c84c3a','#8a3024','#6a4a3a');person(6,8,'#3a70c0')},
@@ -626,7 +636,7 @@ function draw(){
     if(claimable(c,r)){box(-3.5,-.7,7,1.4,'rgba(255,255,255,.75)');box(-.7,-3.5,1.4,7,'rgba(255,255,255,.75)')}
     g.restore();
   }
-  drawImperial();drawCaravans();drawArmies();
+  drawImperial();drawFun();drawCaravans();drawArmies();
   for(const p of RIVALS){const[x,wy]=pos(p.c,p.r),y=wy-camY-R*1.7;label(p.n,x,y,p.col)}
   const[hx,hy]=pos(HOME.c,HOME.r);label('La tua città',hx,hy-camY-R*3,'#4aa8ff');
   if(sel){const[x,wy]=pos(...sel),p=hexPts(x,wy-camY,R);g.strokeStyle='#ffe05a';g.lineWidth=3;g.beginPath();p.forEach((q,i)=>i?g.lineTo(...q):g.moveTo(...q));g.closePath();g.stroke()}
@@ -1438,6 +1448,48 @@ function drawImperial(){
   }
   if(party>now())for(let i=0;i<40;i++){const t=(now()/900+hash(i,1,3))%1,an=hash(i,2,3)*6.283,s=R*5*t;
     g.globalAlpha=1-t;oval(x+Math.cos(an)*s,y-R*2+Math.sin(an)*s,3,3,['#ffd040','#ff5080','#50d0ff','#80ff70'][i%4]);g.globalAlpha=1}
+}
+
+/* ---------- FIUME, SPORT E BUONUMORE ---------- */
+const EVENTS={
+ torneo:{n:'⚽ Torneo sportivo',cost:{m:500,c:200},need:['campo','stad'],hint:'un campo sportivo o uno stadio',up:15},
+ regata:{n:'🚣 Regata sul fiume',cost:{m:800,c:100},need:['pesc','porto'],hint:'un pontile o un porto fluviale',up:15},
+ sagra:{n:'🎪 Sagra di paese',cost:{m:300,c:400},need:null,up:8}};
+const mood0=()=>S.joy??50;
+const joyTarget=()=>Math.min(100,50+Math.min(20,count('campo')*4)+Math.min(45,list('stad').filter(k=>S.b[k].w>0).length*15));
+const joyBonus=()=>Math.max(0,mood0()-50)/500;   // fino a +10%
+const eventWait=id=>Math.max(0,((S.ev||{})[id]||0)-S.turn);
+const eventOk=id=>{const e=EVENTS[id];return !eventWait(id)&&canPay(e.cost)&&(!e.need||e.need.some(t=>count(t)))};
+let show={id:null,until:0};
+function runEvent(id){
+  if(!eventOk(id))return;
+  const e=EVENTS[id];pay(e.cost);S.joy=Math.min(100,mood0()+e.up);(S.ev??={})[id]=S.turn+15;
+  show={id,until:now()+8000};sfx('goal');log(e.n+': i cittadini festeggiano! Buonumore '+S.joy+'/100.');
+  const k=e.need&&e.need.flatMap(list)[0];
+  if(k){const[c,r]=k.split(',').map(Number);centerOn(r,c)}
+}
+function joyTurn(){const t=joyTarget(),j=mood0();S.joy=j<t?j+1:j>t?j-1:j}
+function funPanel(){
+  return`<h3>🎉 Buonumore: ${mood0()}/100</h3><p>Produzione +${Math.round(joyBonus()*100)}% e più nascite. Campi e stadi lo mantengono alto (ora tende a ${joyTarget()}).</p>`+
+  Object.entries(EVENTS).map(([id,e])=>`<div class="row"><span><b>${e.n}</b><br><small>${costTxt(e.cost)} · +${e.up}${e.need&&!e.need.some(t=>count(t))?' · serve '+e.hint:''}${eventWait(id)?' · di nuovo tra '+eventWait(id)+' g.':''}</small></span>${btn('event','Organizza',id,!eventOk(id))}</div>`).join('');
+}
+const byRiver=k=>neigh(...k.split(',').map(Number)).some(n=>map[key(...n)]==='a');
+function boat(x,y,col){poly([[x-7,y],[x+7,y],[x+4,y+3.5],[x-4,y+3.5]],'#8a5a30');box(x-.5,y-10,1,10,'#eee');poly([[x+1,y-10],[x+7,y-2],[x+1,y-2]],col)}
+function drawFun(){
+  const t=now()/1000,on=show.until>now(),u=R/18;
+  const spots=(types)=>types.flatMap(list).map(k=>k.split(',').map(Number));
+  for(const[c,r] of spots(['pesc','porto'])){
+    const w=neigh(c,r).find(n=>map[key(...n)]==='a');if(!w)continue;
+    const[x,wy]=pos(...w),y=wy-camY;if(y<-40||y>H+40)continue;
+    g.save();g.translate(x,y);g.scale(u,u);
+    if(on&&show.id==='regata')['#e04848','#ffd040','#48c060'].forEach((col,i)=>boat(((t*(9+i*3)+i*11)%30)-15,i*6-7,col));
+    else boat(Math.sin(t+c)*5,0,'#f4f0e8');
+    g.restore();
+  }
+  if(on&&show.id!=='regata')for(const[c,r] of (show.id==='torneo'?spots(['stad','campo']):[[HOME.c,HOME.r]])){
+    const[x,wy]=pos(c,r),y=wy-camY;
+    for(let i=0;i<14;i++){const p=(t+hash(i,c,r))%1,a=hash(i,r,c)*6.283;oval(x+Math.cos(a)*R*2*p,y-R+Math.sin(a)*R*2*p,2.5,2.5,['#ffd040','#ff5080','#50d0ff','#80ff70'][i%4])}
+  }
 }
 
 /* ---------- AVVIO ---------- */
