@@ -335,8 +335,8 @@ function endTurn(){
   if(warBlocks())return;
   const r=simulate(),oldM=S.m,trib=income();
   const hungry=r.c<0,broke=r.m+trib<0;
-  for(const p in r)S[p]=Math.max(0,r[p]);
-  const net=S.m-oldM+trib;log('Bilancio '+(net>=0?'+':'')+net+' monete (tributi inclusi).');
+  for(const p in r)S[p]=p==='m'?r[p]:Math.max(0,r[p]);   // le monete si azzerano dopo i tributi (warDay)
+  const net=Math.max(0,r.m+trib)-oldM;log('Bilancio '+(net>=0?'+':'')+net+' monete (tributi inclusi).');
   if(hungry){
     const lost=Math.min(S.pop-5,Math.ceil(S.pop*.05));
     if(lost>0){const dead=Math.max(0,Math.min(lost,civ()-awaySellers()));S.pop-=dead;log('Carestia! '+dead+' cittadini lasciano la città.')}
@@ -430,7 +430,7 @@ const ACT={
   atkn(d){if(!src)return;const c=S.units.filter(u=>dist(u,{c:src[0],r:src[1]})<=3).length;ATKN=Math.max(1,Math.min(c,Math.min(ATKN,c)+ +d))},
   attack(i){if(!src||S.war)return;i=+i;const pt={c:src[0],r:src[1]},cand=S.units.filter(u=>dist(u,pt)<=3).sort((a,b)=>dist(a,pt)-dist(b,pt)),n=Math.min(ATKN,cand.length);
     if(!n)return;const team=cand.slice(0,n);
-    ask('Attaccare '+RIVALS[i].n+' con '+n+' reparti ('+n*5+' soldati)?'+({ally:' Attenzione: è tua alleata, attaccarla rompe l\'alleanza.',sub:' Attenzione: è sottomessa a te, perderai il tributo.',ctrl:' Attenzione: ha un governo sotto il tuo controllo, perderai le entrate.'}[S.riv[i].status]||''),()=>{if(S.war)return;startBattle(i,team,false,pt);refresh();openWar()})},
+    ask('Attaccare '+RIVALS[i].n+' con '+n+' reparti ('+n*5+' soldati)?'+({ally:' Attenzione: è tua alleata, attaccarla rompe l\'alleanza.',sub:' Attenzione: è sottomessa a te, perderai il tributo.',ctrl:' Attenzione: ha un governo sotto il tuo controllo, perderai le entrate.'}[S.riv[i].status]||'')+(dist(RIVALS[i],pt)>3?' Sei lontano dalla città: se vinci elimini solo i reparti, senza bottino né sottomissione.':''),()=>{if(S.war)return;startBattle(i,team,false,pt);refresh();openWar()})},
   diff(i){S.diff=+i;log('Difficoltà: '+DIFF[S.diff].n+'.')},
   mute(){mute=!mute;try{localStorage.setItem('imperium2_mute',mute?'1':'0')}catch(e){}},
   set(a){const[k,v]=a.split(':');T[k]=k==='mode'||k==='res'?v:+v},
@@ -677,7 +677,7 @@ function troop(x,y,n,col,flag,txt){
 }
 /* ---------- REPARTI SULLA MAPPA (fase 5) ---------- */
 const MVD=4,AREA={};
-const engaged=u=>!!(S.war&&S.war.bat&&(S.war.bat.units.some(b=>!b.side&&b.sid===u.id&&b.hp>0)||(S.war.bat.res||[]).some(m=>!m.side&&m.id===u.id)));
+const engaged=u=>!!(S.war&&S.war.bat&&(S.war.bat.units.some(b=>!b.side&&b.sid===u.id)||(S.war.bat.res||[]).some(m=>!m.side&&m.id===u.id)));
 RIVALS.forEach((p,i)=>{AREA[key(p.c,p.r)]=i;neigh(p.c,p.r).forEach(n=>AREA[key(n[0],n[1])]=i)});
 function bfs(from,goal,own){
   const prev={},q=[[from.c,from.r]];let qh=0;prev[key(from.c,from.r)]=0;
@@ -703,6 +703,7 @@ function startBattle(i,mine,def,pt){
     S.riv.forEach((o,j)=>{if(j!==i&&!o.status)o.rel=Math.max(0,o.rel-8)});
   }
   rv.agr=true;
+  const far=!def&&dist(RIVALS[i],pt)>3;   // lontano dalla città: niente trattato
   const mk=u=>({id:u.id,t:u.t,hp:u.hp}),ids=new Set(mine.map(u=>u.id));
   const helpers=S.riv.map((_,j)=>j).filter(j=>j!==i&&S.riv[j].status==='ally'&&((S.pact&&S.pact.t===i&&S.pact.a===j)||def));
   const allyNear=helpers.flatMap(j=>(S.riv[j].u||[]).filter(u=>dist(u,pt)<=3)),cap=8-Math.min(4,allyNear.length);
@@ -712,7 +713,7 @@ function startBattle(i,mine,def,pt){
   const es=[],er=[];
   rv.u.forEach(u=>{const d=dist(u,pt);if(d<=3&&es.length<8)es.push(mk(u));else if(d<=8)er.push({...mk(u),at:d<=3?2:1+2*(d-3)})});
   if(!es.length&&er.length){er.sort((a,b)=>a.at-b.at);while(es.length<8&&er.length){const m=er.shift();delete m.at;es.push(m)}log('I reparti di '+RIVALS[i].n+' accorrono a difenderla.')}
-  S.war={i,def,help:helpers,sq:ms.map(m=>m.t),n:0,left:0,tot:1,en:es.length,bat:null,won:!es.length,ms,es,mr,er};
+  S.war={i,def,far,help:helpers,sq:ms.map(m=>m.t),n:0,left:0,tot:1,en:es.length,bat:null,won:!es.length,ms,es,mr,er};
   log((def?RIVALS[i].n+' attacca le tue truppe':'Attacco a '+RIVALS[i].n)+': '+ms.length+' reparti contro '+es.length+'.');
   if(es.length)makeBattle();
 }
@@ -966,13 +967,19 @@ function applyLosses(){
   S.sol-=lost;S.pop-=lost;rv.sol=Math.max(5,rv.sol-elost);
   return{lost,elost};
 }
+/* vittoria lontano dalla città: cadono solo i reparti, nessun bottino né trattato */
+function endSkirmish(){
+  log('Reparti di '+RIVALS[S.war.i].n+' sconfitti lontano dalla città: per sottometterla attacca entro 3 caselle da essa.');
+  S.war=null;
+}
 function finishBattle(won){
   if(busy())ghost={bt:S.war.bat,i:S.war.i};
   const w=S.war,bt=w.bat,rv=S.riv[w.i],name=RIVALS[w.i].n;
   rv.agr=false;const{lost,elost}=applyLosses();S.xp=Math.min(100,S.xp+(won?12:7));
   w.bat=null;w.n=0;pick=null;
   log((won?'Vittoria':'Sconfitta')+' contro '+name+'. Caduti: '+lost+' tuoi, '+elost+' nemici.');
-  if(won){w.won=true;
+  if(won&&w.far)endSkirmish();
+  else if(won){w.won=true;
     const loot=Math.min(Math.floor(rv.m*.25),1500);rv.m-=loot;S.m+=loot;log('Bottino: '+loot+' monete.');
     if(S.pact&&S.pact.t===w.i){const sh=Math.floor(loot*.4);S.m-=sh;S.riv[S.pact.a].m+=sh;log('Quota di '+RIVALS[S.pact.a].n+': '+sh+' monete.')}
     if(rv.status==='occ'){S.m+=rv.taken;const back=Math.min(rv.takenPop,Math.max(0,housing()-S.pop));S.pop+=back;log('Riconquista! Recuperati '+rv.taken+' monete e '+back+' cittadini.');rv.taken=0;rv.takenPop=0;rv.status=''}
@@ -1000,7 +1007,7 @@ const power=side=>[...S.war.bat.units.filter(u=>u.side===side&&u.hp>0),...(S.war
 function negotiate(kind){
   const w=S.war,bt=w.bat,rv=S.riv[w.i];
   if(kind==='resa'){
-    if(!w.def&&power(0)>power(1)*1.7){log(RIVALS[w.i].n+' si arrende senza combattere.');applyLosses();w.bat=null;w.n=0;w.won=true;rv.agr=false}
+    if(!w.def&&!w.far&&power(0)>power(1)*1.7){log(RIVALS[w.i].n+' si arrende senza combattere.');applyLosses();w.bat=null;w.n=0;w.won=true;rv.agr=false}
     else bt.msg='Il nemico rifiuta la resa: le tue forze non lo spaventano abbastanza.';
   }else if(S.m>=300){applyLosses();S.m-=300;rv.m+=300;rv.rel=30;rv.agr=false;log('Pace con '+RIVALS[w.i].n+' (300 monete).');S.war=null;closeWar();refresh();return}
   else bt.msg='Per la pace servono 300 monete.';
@@ -1016,6 +1023,7 @@ function warDay(){
     if(rv.status==='ally'){rv.rel=Math.max(rv.rel,70);S.m+=12}
     if(rv.status==='col'){const t=colTax(rv),up=upkeep(rv);S.m+=t-up;rv.rel=100;inc.push(n+' +'+t+(up?' (spese −'+up+')':''))}
   });
+  S.m=Math.max(0,S.m);
   if(inc.length)log('Tributi ed entrate: '+inc.join(', ')+'.');
   if(S.war&&!S.war.bat&&!S.war.won&&--S.war.left<=0){makeBattle();log('Le truppe sono davanti a '+RIVALS[S.war.i].n+'.')}
   aiDay();
@@ -1077,7 +1085,7 @@ function drawWar(){
   if(bt.act)pick=bt.units[bt.act.i];
   h.innerHTML=`<div class="row"><span><b>${w.def?'Difesa':'Assalto a '+name}</b> · ${bt.deploy?'Schieramento':'Mossa '+bt.round+'/'+LIMIT+' · '+(bt.foe?'<b class="neg">tocca al nemico</b>':'<b class="pos">tocca a te</b>')}<br><small>Morale tuo <b class="pos">${bt.mor[0]}</b> · nemico <b class="neg">${bt.mor[1]}</b> (si ritira a 20)</small></span></div>`;
   f.innerHTML=`<p>${esc(bt.msg)}</p>`+(bt.deploy?
-    `<div class="sel">${Object.keys(TACT).map(t=>`<button data-a="tact" data-v="${t}" class="${bt.tact===t?'on':''}">${TACT[t].n}<br><small>${TACT[t].d}</small></button>`).join('')}</div><div class="acts">${btn('fight','⚔ Inizia battaglia')}${w.def?'':btn('neg','Chiedi la resa','resa')}${btn('truce','⏸ Tregua','',!canTruce(bt))}${btn('neg','Pace (300)','tregua')}</div>`:
+    `<div class="sel">${Object.keys(TACT).map(t=>`<button data-a="tact" data-v="${t}" class="${bt.tact===t?'on':''}">${TACT[t].n}<br><small>${TACT[t].d}</small></button>`).join('')}</div><div class="acts">${btn('fight','⚔ Inizia battaglia')}${w.def||w.far?'':btn('neg','Chiedi la resa','resa')}${btn('truce','⏸ Tregua','',!canTruce(bt))}${btn('neg','Pace (300)','tregua')}</div>`:
     `<div class="acts">${btn('done','✔ Concludi mossa','',!bt.act||bt.foe)}${bt.units.some(u=>!u.side&&u.hp>0)?'':btn('pass','⏭ Passa il turno','',!!bt.act||bt.foe)}${btn('undo','↶ Annulla passo','',!bt.act||!bt.act.from||bt.foe)}${btn('advise','💡 Consiglio','',!!bt.act||bt.foe)}${btn('zones',bt.zones?'Nascondi tiro':'👁 Tiro nemico')}${btn('truce','⏸ Tregua','',!canTruce(bt))}${btn('flee','Ritirata','',bt.foe)}</div>
     <p><small>Una mossa a testa, con un solo reparto: <b>passo + sparo</b> oppure <b>due passi</b>. Pallino rosso = lì il nemico può colpirti. Alla mossa ${LIMIT} ${w.def?'vince chi difende se ha retto':'vinci solo se sei nettamente più forte'}.</small></p>`);
   drawField();
