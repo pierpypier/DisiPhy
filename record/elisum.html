@@ -766,7 +766,7 @@ function draw(){
     const t=terr(c,r),seen=S.seen[key(c,r)],pl=PL[key(c,r)];
     hexPath(x,y,R+.4);g.fillStyle=TERR[t][1];g.fill();
     g.save();g.translate(x,y);g.scale(u,u);g.fillStyle='#ddd';
-    if(pl){if(pl.temple||pl.id==="olimpo")drawTemple();g.font='17px system-ui';g.fillStyle='#fff';g.fillText(pl.i,0,pl.temple||pl.id==='olimpo'?4:0)}
+    if(pl){if(pl.temple||pl.id==="olimpo")drawTemple();const big=pl.temple||pl.id==='olimpo';g.font=(big?17:12)+'px system-ui';g.fillStyle='#fff';g.fillText(pl.i,0,big?4:0)}
     else decor(t,c,r,time);
     g.restore();
     hexPath(x,y,R-1);g.strokeStyle='rgba(0,0,0,.25)';g.lineWidth=1;g.stroke();
@@ -778,7 +778,10 @@ function draw(){
   const[hx,hy]=pos(S.c,S.r),x=hx-camX,y=hy-camY+Math.sin(time*3)*2;
   const glow=g.createRadialGradient(x,y,2,x,y,R);glow.addColorStop(0,'rgba(255,250,200,.95)');glow.addColorStop(1,'rgba(255,220,100,0)');
   g.fillStyle=glow;g.beginPath();g.arc(x,y,R,0,7);g.fill();
-  g.font=R*.85+'px system-ui';g.fillStyle='#fff';g.fillText(S.f.destino==='dio'?'🌟':'🤴',x,y);
+  // bordo dell'esagono in cui sei (fermo, mentre il personaggio oscilla)
+  hexPath(hx-camX,hy-camY,R);g.strokeStyle='#14102a';g.lineWidth=R*.34;g.stroke();
+  g.strokeStyle='#ff2020';g.lineWidth=R*(.2+.04*Math.sin(time*4));g.stroke();
+  g.font=R*1.25+'px system-ui';g.fillStyle='#fff';g.fillText(S.f.destino==='dio'?'🌟':'🤴',x,y);
 }
 
 /* ---------- PANNELLO ---------- */
