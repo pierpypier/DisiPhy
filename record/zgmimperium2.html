@@ -553,7 +553,7 @@ function drawPanel(){
   $('tabs').innerHTML=Object.keys(TABS).map(t=>`<button data-t="${t}" class="${t===tab?'on':''}">${TABS[t][0]}</button>`).join('');
   $('body').innerHTML=TABS[tab][1]()+'<footer>civis e imperium · Imperium II</footer>';
 }
-function refresh(){checkKingdoms();checkGoals();checkEmperor();save();drawTop();drawPanel();draw()}
+function refresh(){checkKingdoms();checkGoals();checkEmperor();checkDeath();save();drawTop();drawPanel();draw()}
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(b){tab=b.dataset.t;drawPanel();$('body').scrollTop=0}};
 $('body').onclick=e=>{
   const b=e.target.closest('button');if(!b||b.disabled)return;
@@ -1361,6 +1361,19 @@ function clearZone(){
   }
   for(const r of S.riv)if(r.land)r.land=r.land.filter(k=>!PZ.has(k));
   if(n)log('Zona imperiale riservata: '+n+' edifici rimossi e rimborsati.');
+}
+/* ---------- MORTE GLORIOSA: passaggio a Elisum ---------- */
+const DEATH={days:300,mor:80,m:2000000,c:3000,w:20000,f:15000,g:8000};
+function checkDeath(){
+  if(!S.dead){
+    if(!S.emperor||S.turn-S.emperor<DEATH.days)return;
+    if(!S.riv.every(r=>r.status==='col'&&(r.mor??80)>=DEATH.mor))return;
+    if(!['m','c','w','f','g'].every(p=>S[p]>=DEATH[p]))return;
+    S.dead=S.turn;log('✝ L’Imperatore muore dopo '+(S.turn-S.emperor)+' giorni di regno.');
+  }
+  let e=$('score');if(!e){e=document.body.appendChild(document.createElement('div'));e.id='score'}
+  e.innerHTML='<div><h2>✝ Sei morto</h2><p>Sei morto, ma sei stato un bravo imperatore, quindi non è finita per te.</p><button>Vai nell’aldilà</button></div>';
+  e.style.display='flex';e.querySelector('button').onclick=()=>{location.href='elisum.html'};
 }
 function checkEmperor(){
   if(S.emperor&&colonies()<RIVALS.length){S.emperor=0;S.pal=null;S.deleg=[];log('👑 Hai perso una colonia: l\'Impero si dissolve e il Palazzo Imperiale cade in rovina. Dovrai riconquistare tutte le città, avere un milione di monete e oltre 1000 soldati per ricostruirlo.');toast('L\'Impero è dissolto!');return}

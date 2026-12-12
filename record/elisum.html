@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Elisum</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#0d0a1c;color:#f0ecff;font:13px system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+#app{display:flex;flex-direction:column;height:100%;height:100dvh;max-width:560px;margin:0 auto;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+#top{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:4px;background:#17122e}
+.res{background:#241c46;border-radius:7px;padding:3px 5px;white-space:nowrap;font-weight:700}
+.res small{display:block;font-weight:400;color:#a99fd0;font-size:10px}
+#mapw{flex:1;min-height:0;position:relative}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#home{position:absolute;right:8px;top:8px;width:42px;height:42px;padding:0;font-size:19px}
+#toast{position:absolute;left:8px;right:58px;top:8px;background:rgba(15,10,34,.93);border:1px solid #ffd060;border-radius:9px;padding:7px 10px;display:none;pointer-events:none;line-height:1.35}
+button{font:600 13px system-ui,sans-serif;color:#f0ecff;background:#352a66;border:1px solid #6a58b8;border-radius:9px;padding:8px 10px;min-height:36px}
+button:disabled{opacity:.4}
+button.on{background:#ffd060;color:#1a1000}
+#panel{height:34%;min-height:200px;display:flex;flex-direction:column;background:#17122e;border-top:2px solid #6a58b8}
+#roll{margin:4px;background:#d89a20;border-color:#ffd060;color:#1a1000;font-size:15px}
+#tabs{display:flex;gap:3px;padding:0 4px 4px}
+#tabs button{flex:1;padding:5px 0;font-size:12px}
+#tabs button[data-t=aiuto]{flex:0 0 38px;font-size:15px}
+details{border-bottom:1px solid #30265c;padding:6px 0}
+summary{font-weight:700;color:#ffd878;cursor:pointer;padding:3px 0}
+details p,details li{color:#cbc3ea;line-height:1.45;margin:4px 0}
+details ul{padding-left:18px}
+#body{flex:1;overflow-y:auto;padding:2px 8px 30px;min-height:0}
+.row{display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid #30265c}
+.row span{flex:1}
+.acts{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+h3{font-size:14px;margin:4px 0;color:#ffd878}
+p{color:#cbc3ea;margin:4px 0;line-height:1.4}
+#modal{position:fixed;inset:0;z-index:20;background:rgba(6,4,16,.86);display:none;align-items:center;justify-content:center;padding:12px}
+#modal>div{background:#241c46;border:2px solid #ffd060;border-radius:16px;padding:16px;width:100%;max-width:400px;max-height:100%;overflow-y:auto;text-align:center}
+#modal h2{color:#ffd878;font-size:18px;margin:4px 0}
+#modal .face{font-size:54px;line-height:1.1}
+#modal p{white-space:pre-line}
+#modal .acts{flex-direction:column}
+.bar{height:10px;background:#40101c;border-radius:5px;overflow:hidden;margin:3px 0 8px}
+.bar i{display:block;height:100%;background:#ff6a5a}.bar.me i{background:#6ee89a}
+textarea{width:100%;height:54px;margin-top:6px;background:#0d0a1c;color:#cfe;border:1px solid #6a58b8;border-radius:8px;font-size:11px;user-select:text;-webkit-user-select:text}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top"></div>
+  <div id="mapw"><canvas id="c"></canvas><div id="toast"></div><button id="home" title="Dove sono">◎</button></div>
+  <div id="panel">
+    <button id="roll"></button>
+    <div id="tabs"></div>
+    <div id="body"></div>
+  </div>
+</div>
+<div id="modal"><div id="box"></div></div>
+<script>
+'use strict';
+/* Nome del file di Imperium II: cambialo se lo rinomini */
+const IMPERIUM='zgmimperium2_1.html';
+const SAVE='elisum_save_v1',OLD='imperium2_save_v1';
+const $=id=>document.getElementById(id);
+const rnd=n=>Math.floor(Math.random()*n);
+const pickOne=a=>a[rnd(a.length)];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- MAPPA ---------- */
+const MAP=[
+'mmmmmm.mmmmmmmmmmmmmmmmmmmmmmmmmmmmm',
+'mmmm.....mmmmmmm....mmmmmmmmm..mmmmm',
+'mm.........mmm.......mmmmmm.....mmmm',
+'m....mm.....m.....m....mm...f....mmm',
+'ff.........mm.ffff....mmm..ffff....m',
+'ffff.....mmmmfffff.......mfffff.g..m',
+'ffff...g...mmffff.........ffff.ggg..',
+'fff...ggg....fff..........fff..ggg..',
+'.f....ggg..ss.f............ff...g...',
+'...........ss......aaaaa..........~~',
+'~~.......ssss....aaaaa~~~~.......~~~',
+'~~~......ssss....aaaa~~~~~......~~~~',
+'~~~~....f.sss...aaaa.~~..~.....~~.~~',
+'~..~~....ff....ff.....~~~~....~~~~.~',
+'~..~~~.........ff.lll.~~~.....~~~~~~',
+'.~~~~~..m...m...llll..~~.~...~~..~~~',
+'~~..~~.mm......llll.....~~...~~~~.~~',
+'~~..~~~..............~~~............',
+'rrrrrrFrrrrrrrrrrrrrrrrrrrrrrrrrrrrr',
+'dddddddddddddddddddddddddddddddddddd',
+'dddmddddddmddddmdddddddmddddddmdddmd',
+'dddddddddddddddddddddddddddddddddddd',
+'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx',
+'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx',
+'xcccccccccccccccccccccccckkkkkkkkkcx',
+'xccccccccxxcccccccccccllckkkkkkkkkcx',
+'xcccccccccccccccccccccllckkkkkkkkkcx',
+'xccccxccccccccccccccccllckkkkkkkkkcx',
+'xcccccccccccxcccccccccllckkkkkkkkkcx',
+'xccccccccccccccxxcccccllcccccccccccx',
+'xddddddccccccccccccccccccccccccccccx',
+'xddddddccccccccccccccccccccccccccccx',
+'xddddddcccccccccccccccllccccxxcccccx',
+'xddddddcssssssscccccccllcccccccccccx',
+'xddddddcssssssscccccccllcccccccccccx',
+'xddddddcssssssscccxxccllcccccccccccx',
+'xddddddcssssssscccccccllccxccccccccx',
+'xddddddcssssssscccccccllcccccccccccx',
+'xccccccccccccccccccccccccccccccccccx',
+'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx',
+'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx',
+'xcccccccccccccccccllcccccccccccccccx',
+'xcccccccccccccccccllcccccccccccccccx',
+'xcccccccxxccccccccllcccccccccccccccx',
+'xcccccccccccccccccllcccccccccccccccx',
+'xcccccccccccccxccxllcccccccccccccccx',
+'xccccciiiiiiiiccccllccxxcccccccccccx',
+'xccccciiiiiiiiccccllcccccccccccccccx',
+'xccccciiiiiiiiccccllcccccccxcccccccx',
+'xccccciiiiiiiicccccccccccccccccccccx',
+'xccccciiiiiiiicccccccccccccccccccccx',
+'xccccciiiiiiiiccccllcccccccccccccccx',
+'xccccciiiiiiiiccccllccccccxccccccccx',
+'xccccciiiiiiiiccccllcccccccccccccccx',
+'xccccciiiiiiiiccccllcccccccccccccccx',
+'xcccccccccccxcccccllcccccccccccccccx',
+'xccccccccccccccccccccccccccccccccccx',
+'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'];
+const COLS=36,ROWS=MAP.length;
+const TERR={'.':['Prato asfodelo','#7fae6a'],f:['Foresta incantata','#2f7a55'],m:['Montagne','#8b8794'],g:['Giardino sacro','#8fcf6a'],s:['Palude delle streghe','#5d6b4a'],'~':['Mare','#2a6fb4'],r:['Fiume Stige','#3a3470'],F:['Traghetto di Caronte','#6a5a48'],d:['Terre dei morti','#4a3d55'],i:['Ghiaccio di Cocito','#8fb8d6'],x:['Roccia','#1a1424'],c:['Caverna dell\'Erebo','#4b4062'],k:['Prato di asfodeli','#7d8f72'],a:['Deserto della Sfinge','#d8bd7a'],l:['Lande di fuoco','#b0431f']};
+const key=(c,r)=>c+','+r;
+const lvl=r=>r<22?0:r<40?1:2;
+const terr=(c,r)=>MAP[r][c];
+const inMap=(c,r)=>c>=0&&c<COLS&&r>=0&&r<ROWS;
+const neigh=(c,r)=>(r&1?[[-1,0],[1,0],[0,-1],[1,-1],[0,1],[1,1]]:[[-1,0],[1,0],[-1,-1],[0,-1],[-1,1],[0,1]]).map(d=>[c+d[0],r+d[1]]).filter(p=>inMap(...p));
+
+/* ---------- STATO ---------- */
+let S,sel=null,tab='luogo';
+const has=k=>(S.inv[k]||0)>0;
+const gain=(k,n=1)=>{S.inv[k]=(S.inv[k]||0)+n};
+const use=k=>{S.inv[k]--;if(S.inv[k]<=0)delete S.inv[k]};
+const ITEMS={ambrosia:['🍯','Ambrosia','Ridona tutta la Luce.'],focaccia:['🥧','Focaccia al miele','Cerbero ne va ghiotto.'],specchio:['🪞','Scudo specchio','Per guardare Medusa senza guardarla.'],torcia:['🔥','Fuoco di Prometeo','Cauterizza le teste dell\'Idra.'],cera:['🕯','Cera di Ulisse','Contro il canto delle sirene.'],moly:['🌿','Erba moly','Annulla gli incanti di Circe.'],filo:['🧶','Filo di Arianna','Per uscire dal Labirinto.'],minerale:['💎','Minerale celeste','Efesto ne vuole tre.'],mela:['🍎','Mela d\'oro','Tre dee la desiderano.'],nave:['⛵','Nave dei Feaci','Ti permette di solcare il mare.'],sandali:['🪽','Sandali alati','+1 passo a ogni lancio di movimento.'],arco:['🏹','Arco d\'argento','+3 danni con Colpisci.'],spada:['🗡','Spada di Efesto','Forgiata per te.'],pattolo:['🏺','Acqua del Pattolo','Riportala a Mida.'],pelle:['🦁','Pelle del leone','−2 danni subiti in battaglia.'],pegaso:['🐴','Pegaso','Ti permette di sorvolare mari e fiumi.'],vello:['🐏','Vello d\'oro','Riportalo a Giasone.'],sonnifero:['🧪','Sonnifero di Medea','Addormenta il drago della Colchide.'],palla:['🟡','Palla d\'oro','Riportala a Nausicaa.'],ala:['🪶','Ala di Icaro','Riportala a Dedalo.'],otre:['🌬','Otre dei venti','Usalo per ottenere 8 passi extra.']};
+const log=t=>{S.log.unshift('Alba '+S.day+': '+t);S.log.length=Math.min(S.log.length,60)};
+
+function legacy(){
+  try{const o=JSON.parse(localStorage.getItem(OLD));if(o&&o.emperor)return{reign:Math.max(0,(o.dead||o.turn)-o.emperor),col:(o.riv||[]).filter(r=>r.status==='col').length,sol:+o.sol||0}}catch(e){}
+  return null;
+}
+function newGame(){
+  const L=legacy();
+  S={v:1,day:1,c:7,r:7,steps:0,hp:60,max:60,cor:6,sag:6,arm:6,lv:1,xp:0,ob:L?20+L.col*3:15,inv:{ambrosia:1},q:{},fav:{},f:{},seen:{},log:[],legacy:L};
+  if(L){S.max+=Math.min(30,Math.floor(L.reign/20));S.hp=S.max;S.cor+=L.sol>1000?1:0}
+  reveal();log('Il tuo spirito si risveglia nei Campi Elisi.');
+}
+let reborn=false;
+addEventListener('pageshow',e=>{if(e.persisted&&reborn)location.reload()});
+function save(){if(reborn)return;try{localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){toast('Salvataggio non disponibile: usa il codice nel Menu.')}}
+const valid=s=>!!s&&s.v===1&&['day','c','r','steps','hp','max','cor','sag','arm','lv','xp','ob'].every(p=>Number.isFinite(s[p])&&s[p]>=0)&&inMap(s.c,s.r)&&['inv','q','fav','f','seen'].every(p=>s[p]&&typeof s[p]==='object')&&Array.isArray(s.log);
+
+/* ---------- FINESTRE ---------- */
+let queued=null;
+function scene(face,title,text,choices){
+  if(queued){queued.push([face,title,text,choices]);return}
+  const e=$('modal');
+  $('box').innerHTML=`<div class="face">${face}</div><h2>${title}</h2><p>${text}</p><div class="acts"></div>`;
+  const a=$('box').querySelector('.acts');
+  for(const[label,fn,off]of choices||[['Continua']]){
+    const b=document.createElement('button');b.innerHTML=label;b.disabled=!!off;
+    b.onclick=()=>{e.style.display='none';if(fn)fn();refresh()};a.appendChild(b);
+  }
+  e.style.display='flex';$('box').scrollTop=0;
+}
+const modalOpen=()=>$('modal').style.display==='flex';
+let toastT;
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>e.style.display='none',4200)}
+const favor=(g,n)=>{S.fav[g]=(S.fav[g]||0)+n};
+function xp(n){
+  S.xp+=n;
+  while(S.xp>=S.lv*30){S.xp-=S.lv*30;S.lv++;S.cor++;S.sag++;S.arm++;S.max+=8;S.hp=S.max;log('✨ Il tuo spirito sale al livello '+S.lv+'.');toast('✨ Livello '+S.lv+'!')}
+}
+
+/* ---------- COMBATTIMENTO ---------- */
+const FOES={
+ scheletro:['💀','Scheletro guerriero',24,7,'cor'],
+ ombra:['👻','Spirito maligno',22,8,'arm'],
+ arpia:['🦅','Arpia',22,8,'cor'],
+ strega:['🧙‍♀️','Strega della palude',28,8,'sag'],
+ lupo:['🐺','Lupo d\'ombra',26,7,'arm'],
+ ciclope:['👁','Polifemo',60,13,'sag'],
+ medusa:['🐍','Medusa',55,12,'cor'],
+ idra:['🐉','Idra di Lerna',75,13,'cor'],
+ ladone:['🐲','Ladone, il drago insonne',55,11,'arm'],
+ achille:['🛡','Achille',80,14,'sag'],
+ minotauro:['🐂','Minotauro',70,14,'sag'],
+ crono:['⏳','Crono, il Titano',170,17,null],
+ scorpione:['🦂','Scorpione gigante',26,7,'cor'],
+ salamandra:['🔥','Salamandra di fuoco',28,9,'sag'],
+ leone:['🦁','Leone di Nemea',65,12,'cor'],
+ chimera:['👹','Chimera',85,14,'sag'],
+ drago:['🐲','Drago della Colchide',70,12,'arm'],
+ ettore:['⚔','Ettore di Troia',85,15,'arm'],
+ ceto:['🐋','Ceto, il mostro marino',90,14,'cor'],
+ atlante:['🏔','Atlante, il Titano',140,16,'sag'],
+ alcioneo:['🧟','Alcioneo, il gigante',110,15,'cor'],
+ scilla:['🐙','Scilla',95,14,'arm'],
+ cinghiale:['🐗','Cinghiale di Calidone',60,11,'cor'],
+ pentesilea:['🏹','Pentesilea',85,15,'sag'],
+ erinni:['🦇','Le Erinni',130,16,'arm'],
+ tifone:['🌪','Tifone, il re dei mostri',200,18,'sag'],
+ iperione:['☀','Iperione, il Titano',150,17,'cor'],
+ ceo:['🔭','Ceo, il Titano',150,17,'sag'],
+ giapeto:['⚒','Giapeto, il Titano',150,17,'arm'],
+ caos:['🌀','Caos, la voragine',300,20,null]};
+const STAT={cor:'Coraggio',sag:'Astuzia',arm:'Armonia'};
+function fight(id,win,flee){
+  const[face,name,hp,atk,weak]=FOES[id];
+  battle({face,name,hp,max:hp,atk,weak:(id==='crono'&&S.f.cassandra)?'sag':weak,win,flee,boss:hp>=50,msg:'Ti sbarra la strada!'});
+}
+function battle(B){
+  const act=(label,fn,off)=>[label,fn,off];
+  const hit=k=>()=>{
+    const die=1+rnd(6);let d=S[k]+die+(k==='cor'&&has('arco')?3:0)+(k==='cor'&&has('spada')?3:0);
+    if(B.weak===k)d=Math.round(d*1.6);
+    B.hp-=d;let msg=`🎲 ${die} · ${STAT[k]}: -${d}${B.weak===k?' (punto debole!)':''}`;
+    if(B.hp<=0)return victory(B,msg);
+    if(k==='arm'&&Math.random()<.35){B.msg=msg+'\nIl tuo canto lo incanta: salta il turno.';return battle(B)}
+    enemy(B,msg);
+  };
+  scene(B.face,B.name,
+    `<span style="display:block">Nemico ${Math.max(0,B.hp)}/${B.max}</span><span class="bar" style="display:block"><i style="width:${Math.max(0,B.hp/B.max*100)}%"></i></span><span style="display:block">La tua Luce ${S.hp}/${S.max}</span><span class="bar me" style="display:block"><i style="width:${S.hp/S.max*100}%"></i></span>${esc(B.msg)}`,
+    [act(`⚔ Colpisci (${S.cor})`,hit('cor')),act(`🦉 Astuzia (${S.sag})`,hit('sag')),act(`🎵 Armonia (${S.arm}) · può incantare`,hit('arm')),
+     act(`🍯 Ambrosia (${S.inv.ambrosia||0})`,()=>{use('ambrosia');S.hp=S.max;enemy(B,'L\'ambrosia ti rigenera.')},!has('ambrosia')),
+     act('🏃 Fuggi',()=>{log('Sei fuggito da '+B.name+'.');if(B.flee)B.flee()})]);
+}
+function enemy(B,msg){
+  const d=Math.max(1,B.atk+rnd(5)-2-Math.floor(S.lv/2)-(has('pelle')?2:0));S.hp-=d;
+  if(S.hp<=0)return defeat(B);
+  B.msg=msg+`\n${B.name} ti colpisce: -${d}`;battle(B);
+}
+function victory(B,msg){
+  const o=B.boss?15+rnd(10):3+rnd(5);S.ob+=o;xp(B.boss?40:12);S.f.wins=(S.f.wins||0)+1;log('Vittoria su '+B.name+' (+'+o+' oboli).');
+  const after=[];queued=after;try{if(B.win)B.win()}finally{queued=null}
+  scene('🏆','Vittoria!',esc(msg)+`\n\n${B.name} si dissolve. Raccogli ${o} oboli.`,[['Continua',()=>{if(after.length)scene(...after[after.length-1])}]]);
+}
+function defeat(B){
+  S.ob=Math.floor(S.ob/2);S.hp=S.max;S.c=7;S.r=7;S.steps=0;sel=null;log(B.name+' ti ha disperso. Ti ricomponi nei Campi Elisi.');
+  scene('🌫','La tua Luce si spegne…','Uno spirito non muore due volte. Ti ricomponi nei Campi Elisi, ma perdi metà degli oboli.',[['Rialzati',()=>center()]]);
+}
+
+/* ---------- DEI E MISSIONI ---------- */
+const GODS={
+ ermes:{n:'Ermes',i:'🪽',at:[6,4],order:'Sei morto da poco e non ricordi nemmeno chi sei. Bevi alla Fonte di Mnemosine, poi torna da me.',hint:'La Fonte di Mnemosine è poco a est del mio tempio.',done:()=>S.f.mnem,reward:()=>{gain('sandali')},prize:'Sandali alati (+1 passo)'},
+ atena:{n:'Atena',i:'🦉',at:[9,2],order:'Medusa pietrifica le anime nella sua grotta a sud-est. Prendi il mio scudo: guardala solo nel riflesso.',hint:'La grotta di Medusa è a sud-est, prima del fiume Stige. Colpiscila con coraggio.',give:()=>gain('specchio'),done:()=>S.f.medusa,reward:()=>{S.sag+=3},prize:'Astuzia +3'},
+ efesto:{n:'Efesto',i:'🔨',at:[10,6],order:'La mia forgia è fredda. Portami tre minerali celesti: ne troverai nelle grotte sui monti.',hint:'Una vena è tra i monti a nord-est, due a sud, vicino al Labirinto.',done:()=>(S.inv.minerale||0)>=3,reward:()=>{S.inv.minerale-=3;if(S.inv.minerale<=0)delete S.inv.minerale;gain('spada')},prize:'Spada di Efesto (+3 danni)'},
+ era:{n:'Era',i:'👑',at:[3,2],order:'L\'Idra di Lerna avvelena la palude. Abbattila. Ma ricorda: tagliata una testa, ne ricrescono due.',hint:'Senza il fuoco non vincerai. Prometeo, sui monti a ovest del mio tempio, può dartelo.',done:()=>S.f.idra,reward:()=>{S.max+=20;S.hp=S.max},prize:'Luce massima +20'},
+ poseidone:{n:'Poseidone',i:'🔱',at:[4,11],order:'Le Sirene hanno rubato la mia perla. Ti affido una nave dei Feaci. Prima però cerca Ulisse: lui le conosce.',hint:'Ulisse è al porto, a sud del mio tempio. Le Sirene stanno sugli scogli a sud.',give:()=>gain('nave'),done:()=>S.f.perla,reward:()=>{S.cor+=2;S.arm+=2},prize:'Coraggio +2, Armonia +2'},
+ apollo:{n:'Apollo',i:'☀',at:[4,3],order:'Mio figlio Orfeo non canta più. La sua Euridice è ancora tra le ombre. Aiutalo a riportarla alla luce.',hint:'Orfeo piange vicino allo Stige, a sud-est. Cerbero si placa con una focaccia al miele: Demetra ne conosce il segreto.',done:()=>S.f.euridice,reward:()=>{S.arm+=4},prize:'Armonia +4'},
+ artemide:{n:'Artemide',i:'🌙',at:[1,6],order:'La mia cerva dalle corna d\'oro si è smarrita. Trovala nella foresta, ma non osare ferirla.',hint:'Ha lasciato impronte a nord del mio tempio. Con gli animali la forza non serve.',done:()=>S.f.cerva,reward:()=>gain('arco'),prize:'Arco d\'argento'},
+ demetra:{n:'Demetra',i:'🌾',at:[4,9],order:'I campi appassiscono. Portami l\'acqua della Cascata Sacra, tra i monti a nord-est.',hint:'La Naiade della cascata ama gli indovinelli.',done:()=>S.f.acqua,reward:()=>gain('focaccia',2),prize:'2 focacce al miele'},
+ ares:{n:'Ares',i:'⚔',at:[10,4],order:'Tu, un imperatore? Dimostralo. Sconfiggi Achille nella sua arena.',hint:'Achille ha un solo punto debole, e non si raggiunge con la forza: usa l\'Astuzia. Allenati prima.',done:()=>S.f.achille,reward:()=>{S.cor+=4},prize:'Coraggio +4'},
+ dioniso:{n:'Dioniso',i:'🍇',at:[10,13],order:'La maga Circe ha trasformato i miei satiri in maiali! Va\' alla sua isola e liberali.',hint:'Senza l\'erba moly farai la fine dei satiri. Ermes sa dove cresce. E ti serve una nave.',done:()=>S.f.circe,reward:()=>gain('ambrosia',3),prize:'3 ambrosie'},
+ afrodite:{n:'Afrodite',i:'🌹',at:[6,8],order:'Nel Giardino delle Esperidi cresce una mela d\'oro. La voglio.',hint:'Il giardino è poco a est. Il drago Ladone non dorme mai, ma ama la musica.',done:()=>has('mela'),reward:()=>judgement(),prize:'Il giudizio della mela'},
+ ade:{n:'Ade',i:'🌑',at:[3,19],order:'Il Minotauro è fuggito dal mio regno e si è chiuso di nuovo nel Labirinto. Riportami la sua ombra.',hint:'Non entrare senza il filo: Arianna aspetta a nord-est, nel mondo di sopra. Dietro il mio tempio c\'è anche la scala per l\'Erebo.',done:()=>S.f.minotauro,reward:()=>{S.ob+=60},prize:'60 oboli'}};
+const seals=()=>Object.keys(GODS).filter(g=>S.q[g]===2).length;
+const NEED=8;
+function temple(g){
+  const G=GODS[g],q=S.q[g]||0,fv=S.fav[g]||0;
+  const hello=fv<0?'Hai un bel coraggio a presentarti.':fv>3?'Ecco il mio mortale preferito!':'Ti ascolto, ombra di imperatore.';
+  if(!q)return scene(G.i,'Tempio di '+G.n,`«${hello}\n\n${G.order}»\n\nRicompensa: ${G.prize}`,[['Accetto l\'ordine',()=>{S.q[g]=1;if(G.give)G.give();log('Missione di '+G.n+' accettata.')}],['Non ora']]);
+  if(q===1){
+    if(G.done())return scene(G.i,G.n,'«Hai compiuto ciò che ti chiedevo. Ricevi il mio sigillo.»',[['Ricevi il sigillo',()=>{S.q[g]=2;favor(g,3);xp(30);log('🏅 Sigillo di '+G.n+' ('+seals()+'/'+NEED+').');G.reward();if(seals()===NEED){if(modalOpen())S.f.zeusMsg=1;else zeusCall()}}]]);
+    return scene(G.i,G.n,`«Non hai ancora finito. Il mio consiglio: ${G.hint}»`,[['Capito'],...(g==='ermes'?[]:[]),...offers(g)]);
+  }
+  scene(G.i,G.n,`«${hello} Il mio sigillo è già tuo.»`,[...offers(g),['Congedati']]);
+}
+function offers(g){
+  const out=[[`🙏 Offri 10 oboli (favore e cura)`,()=>{S.ob-=10;favor(g,1);S.hp=S.max;toast(GODS[g].n+' gradisce l\'offerta.')},S.ob<10],
+    [`🍯 Compra ambrosia (20 oboli)`,()=>{S.ob-=20;gain('ambrosia')},S.ob<20]];
+  if(g==='ermes'&&S.q.dioniso===1&&!has('moly')&&!S.f.circe)out.unshift(['🌿 Chiedi l\'erba moly',()=>{gain('moly');scene('🪽','Ermes','«Cresce solo per gli dei. Tienila stretta davanti a Circe.»')}]);
+  if(g==='demetra')out.unshift(['🥧 Focaccia al miele (8 oboli)',()=>{S.ob-=8;gain('focaccia')},S.ob<8]);
+  return out;
+}
+function zeusCall(){delete S.f.zeusMsg;scene('⚡','La voce di Zeus','«Otto sigilli! Sali sull\'Olimpo: il Consiglio ti attende.»')}
+function judgement(){
+  const give=(g,txt,fn)=>[txt,()=>{use('mela');favor(g,5);for(const o of['era','atena','afrodite'])if(o!==g)favor(o,-2);fn();if(S.f.zeusMsg)zeusCall();log('Hai dato la mela d\'oro a '+GODS[g].n+'.')}];
+  scene('🍎','Il giudizio della mela','Era e Atena compaiono al fianco di Afrodite. Come Paride, devi scegliere. Chi non scegli se ne ricorderà.',[
+    give('afrodite','🌹 Afrodite · Armonia +4',()=>S.arm+=4),give('atena','🦉 Atena · Astuzia +4',()=>S.sag+=4),give('era','👑 Era · Luce massima +20',()=>{S.max+=20;S.hp=S.max})]);
+}
+
+/* ---------- CONSIGLIO DEGLI DEI ---------- */
+function council(){
+  if(S.f.fine)return verdict();
+  if(!S.f.zeus)return scene('⚡','Zeus','«Benvenuto, Imperatore. Hai governato bene i vivi: per questo non sei sceso nel nulla. Ma l\'immortalità si guadagna.\n\nCrono scuote le catene nel Tartaro. Raccogli '+NEED+' sigilli dai nostri templi, poi lo affronterai. Comincia da Ermes, appena a sud.»',[['Giuro di servire il Consiglio',()=>{S.f.zeus=1;gain('ambrosia')}]]);
+  if(seals()<NEED)return scene('🏛','Consiglio degli dei',`I dodici troni ti osservano.\n\nSigilli: ${seals()}/${NEED}\n\n«${pickOne(['Non tornare a mani vuote.','Il tempo è un lusso che solo noi possediamo.','Crono si agita. Affrettati.','Ascolta gli eroi: hanno sbagliato prima di te.'])}»`,[['Mi inchino']]);
+  scene('⚡','Zeus','«Il Consiglio è unanime: sei pronto. Scendi nel Tartaro, oltre lo Stige, e rimetti Crono in catene.'+(S.f.benedetto?'»':'\nPrendi la nostra benedizione.»'),[['Vado',()=>{if(!S.f.benedetto){S.f.benedetto=1;S.max+=40;S.hp=S.max;gain('ambrosia',2);log('Il Consiglio ti benedice. Il Tartaro è aperto.')}}]]);
+}
+function verdict(){
+  const fav=Object.values(S.fav).reduce((a,b)=>a+b,0);
+  scene('🏛','Il verdetto del Consiglio',`«Crono è in catene. Scegli il tuo destino.»\n\nFavore degli dei: ${fav} · Sigilli: ${seals()}/12 · Gesta: ${gesta()}/${Object.keys(HEROES).length} · Albe: ${S.day}`,[
+    ['⚡ Diventa un dio minore',()=>{S.f.destino='dio';log('Sei un dio: il tuo tempio sorge sull\'Olimpo.');scene('🌟','Apoteosi','Da oggi i mortali ti pregheranno. Puoi continuare a girare l\'aldilà e completare i sigilli mancanti.')},fav+gesta()*2<20],
+    ['🌿 Resta eroe nei Campi Elisi',()=>{S.f.destino='eroe';scene('🌿','Pace','Achille ti saluta, Orfeo canta. I Campi Elisi sono casa tua.')}],
+    ['👶 Rinasci e fonda un nuovo impero',rebirth],['Decido più tardi']]);
+}
+function rebirth(){
+  scene('👶','Rinascita','Bevi al fiume Lete e torni tra i vivi.\n\nLa partita di Imperium II verrà ricominciata da capo (ne conservo una copia di sicurezza).',[
+    ['Bevi e rinasci',()=>{try{const o=localStorage.getItem(OLD);if(o){localStorage.setItem(OLD+'_elisum_backup',o);localStorage.removeItem(OLD)}localStorage.setItem(SAVE+'_backup',JSON.stringify(S));localStorage.removeItem(SAVE);reborn=true}catch(e){}location.href=IMPERIUM}],['Aspetta']]);
+}
+
+/* ---------- LUOGHI ---------- */
+function riddle(face,name,q,opts,right,win){
+  scene(face,name,q,opts.map((o,i)=>[o,()=>{if(i===right)win();else{S.hp=Math.max(1,S.hp-10);scene(face,name,'«Sbagliato!» Un brivido ti toglie 10 di Luce. Torna quando avrai riflettuto.')}}]));
+}
+const talk=(face,name,text)=>scene(face,name,text);
+const PL={};
+const place=(id,c,r,i,n,enter)=>PL[key(c,r)]={id,c,r,i,n,enter};
+for(const g in GODS){const G=GODS[g];place(g,G.at[0],G.at[1],G.i,'Tempio di '+G.n,()=>temple(g));PL[key(...G.at)].temple=true}
+
+place('olimpo',6,1,'⚡','Monte Olimpo',council);
+place('elisi',7,7,'🌿','Campi Elisi',()=>{S.hp=S.max;talk('🌿','Campi Elisi','L\'erba è sempre tiepida e nessuno ha fretta. La tua Luce torna piena.'+(S.legacy?`\n\nLe anime ricordano il tuo regno: ${S.legacy.reign} giorni e ${S.legacy.col} colonie.`:''))});
+place('mnem',8,4,'⛲','Fonte di Mnemosine',()=>{if(!S.f.mnem){S.f.mnem=1;S.sag+=1}talk('⛲','Fonte di Mnemosine','Bevi, e i ricordi tornano: le città, le colonie, il palazzo, il tuo nome.')});
+place('fonte',3,8,'💧','Fontana magica',()=>{
+  if(S.f.fonte>S.day)return talk('💧','Fontana magica','L\'acqua è quieta. La magia tornerà fra qualche alba.');
+  S.f.fonte=S.day+4;S.hp=S.max;const k=pickOne(['cor','sag','arm']);S[k]++;talk('💧','Fontana magica','L\'acqua brilla. La tua Luce è piena e '+STAT[k]+' cresce di 1.')});
+place('fate',2,7,'🧚','Cerchio delle fate',()=>{
+  if(S.f.fate>S.day)return talk('🧚','Cerchio delle fate','Solo funghi e silenzio. Le fate dormono.');
+  scene('🧚','Le fate','«Gioca con noi! Cosa preferisci?»',[
+    ['🎲 Tira i dadi con loro',()=>{S.f.fate=S.day+5;const d=1+rnd(6);if(d>=4){S.ob+=d*4;talk('🧚','Hai vinto!','Esce '+d+'. Ti regalano '+d*4+' oboli.')}else talk('🧚','Hai perso','Esce '+d+'. Ridendo ti legano le scarpe.')}],
+    ['🎵 Danza con loro',()=>{S.f.fate=S.day+5;S.arm++;talk('🧚','Che grazia','La tua Armonia cresce di 1.')}]])});
+place('ecate',11,9,'🔮','Capanna di Ecate',()=>scene('🔮','Ecate','«Tutto ha un prezzo, anche per i morti.»',[
+  ['Filtro di forza: 25 oboli, Coraggio +1',()=>{S.ob-=25;S.cor++},S.ob<25],['Filtro di mente: 25 oboli, Astuzia +1',()=>{S.ob-=25;S.sag++},S.ob<25],
+  ['Vendi 15 di Luce massima per 40 oboli',()=>{S.max-=15;S.hp=Math.min(S.hp,S.max);S.ob+=40},S.max<=50],['Vattene']]));
+place('prometeo',2,3,'🔥','Rupe di Prometeo',()=>{
+  if(S.f.idra||has('torcia'))return talk('🔥','Prometeo','«Il fuoco è di chi sa usarlo.»');
+  scene('⛓','Prometeo','«L\'aquila torna ogni giorno. Scacciala e ti darò di nuovo il fuoco.»',[['Affronta l\'aquila',()=>fight('arpia',()=>{gain('torcia');talk('🔥','Prometeo','«Ecco il fuoco. Non dirlo a Zeus.»')})],['Non ora']])});
+place('idra',11,10,'🐉','Palude di Lerna',()=>{
+  if(S.f.idra)return talk('🐉','Lerna','L\'acqua è tornata limpida.');
+  if(S.q.era!==1)return talk('🐉','Lerna','Qualcosa respira sotto il fango. Meglio non svegliarlo senza un motivo (parla con Era).');
+  if(!has('torcia'))return scene('🐉','Idra di Lerna','Tagli una testa e ne ricrescono due! Senza il fuoco non puoi vincere. Perdi 15 di Luce mentre fuggi.',[['Scappa',()=>S.hp=Math.max(1,S.hp-15)]]);
+  fight('idra',()=>{S.f.idra=1;use('torcia')})});
+place('medusa',11,16,'🐍','Grotta di Medusa',()=>{
+  if(S.f.medusa)return talk('🗿','Grotta di Medusa','Solo statue, ormai innocue.');
+  if(!has('specchio'))return talk('🗿','Un brivido','Tra le statue senti sibilare. Senza uno specchio sarebbe follia entrare (parla con Atena).');
+  fight('medusa',()=>{S.f.medusa=1;use('specchio')})});
+const vein=(id,c,r)=>place(id,c,r,'⛏','Grotta del minerale',()=>{
+  if(S.f[id])return talk('⛏','Grotta','La vena è esaurita.');
+  fight('scheletro',()=>{S.f[id]=1;gain('minerale');talk('💎','Minerale celeste','Gli scheletri facevano la guardia a questo. Lo prendi.')})});
+vein('v1',11,1);vein('v2',8,15);vein('v3',7,16);
+place('cerva',1,4,'🦌','Radura della cerva',()=>{
+  if(S.f.cerva||S.q.artemide!==1)return talk('🌳','Radura','Impronte dorate sul muschio.');
+  const ok=()=>{S.f.cerva=1;talk('🦌','La cerva d\'oro','Si lascia accarezzare e corre da Artemide.')};
+  const no=()=>{favor('artemide',-1);talk('🌳','Svanita','La cerva fugge. Riprova: torna con più delicatezza.')};
+  scene('🦌','La cerva d\'oro','Ti fissa, pronta a scappare. Cosa fai?',[['Lanci una rete',no],['Ti siedi e aspetti in silenzio',ok],['La insegui',no]])});
+place('cascata',11,4,'🏞','Cascata Sacra',()=>{
+  if(S.f.acqua||S.q.demetra!==1){S.hp=S.max;return talk('🏞','Cascata Sacra','L\'acqua fragorosa lava ogni stanchezza.')}
+  riddle('🧜','La Naiade','«Più ne togli, più diventa grande. Che cos\'è?»',['La fame','Una buca','Il mare'],1,()=>{S.f.acqua=1;talk('🏺','L\'acqua sacra','La Naiade riempie un\'anfora per te.')})});
+place('ulisse',5,12,'🧔','Porto di Ulisse',()=>{
+  if(S.q.penelope===1&&!S.f.ulisseMsg){S.f.ulisseMsg=1;return talk('🧔','Ulisse','Ascolta il messaggio di Penelope e abbassa lo sguardo. «Il letto… ancora lì. Allora c\'è ancora una casa.»')}
+  if(S.q.poseidone===1&&!has('cera')&&!S.f.perla)return riddle('🧔','Ulisse','«Prima di darti la cera voglio sapere se hai testa. Quando il Ciclope mi chiese il nome, cosa risposi?»',['Ulisse, re di Itaca','Nessuno','Achille'],1,()=>{gain('cera');talk('🕯','Ulisse','«Tappati le orecchie. Io mi feci legare all\'albero per ascoltarle, ma tu non hai marinai.»')});
+  talk('🧔','Ulisse','«Dieci anni per tornare a casa. Ascolta un consiglio: il nome che dai ai mostri è importante quanto la spada.»')});
+place('sirene',4,14,'🧜‍♀️','Scogli delle Sirene',()=>{
+  if(S.f.perla||S.q.poseidone!==1)return talk('🧜‍♀️','Scogli','Un canto lontano si mescola alle onde.');
+  if(!has('cera'))return scene('🧜‍♀️','Il canto','Il canto ti strega e la nave finisce sugli scogli. Perdi 20 di Luce.',[['Nuota via',()=>S.hp=Math.max(1,S.hp-20)]]);
+  use('cera');S.f.perla=1;talk('🦪','La perla','Le Sirene cantano invano. Ti tuffi e recuperi la perla di Poseidone.')});
+place('polifemo',1,13,'👁','Antro di Polifemo',()=>{
+  if(S.f.polifemo)return talk('👁','Antro','Il Ciclope russa. Meglio così.');
+  const done=()=>{S.f.polifemo=1;S.ob+=30;gain('ambrosia');log('Hai beffato Polifemo.')};
+  scene('👁','Polifemo','«CHI SEI, piccola ombra che entra in casa mia?»',[
+    ['«Sono l\'Imperatore!»',()=>fight('ciclope',done)],
+    ['«Il mio nome è Nessuno.»',()=>{done();talk('🐑','Astuzia','Gli offri vino finché crolla. Esci tra le pecore con 30 oboli e un\'ambrosia.')}]])});
+place('circe',2,16,'🪄','Isola di Circe',()=>{
+  if(S.f.circe||S.q.dioniso!==1)return talk('🪄','Circe','«Resta a cena. No? Che peccato.»');
+  if(!has('moly'))return scene('🐷','Oink!','Bevi la sua coppa e ti ritrovi con il grugno. Recuperi te stesso solo a fatica: -20 di Luce.',[['Grunf…',()=>S.hp=Math.max(1,S.hp-20)]]);
+  use('moly');S.f.circe=1;talk('🪄','Circe','La moly annulla il suo incanto. Ammirata, libera i satiri.')});
+place('esperidi',8,7,'🍎','Giardino delle Esperidi',()=>{
+  if(S.f.mela||S.q.afrodite!==1)return talk('🌳','Le Esperidi','Le ninfe sorvegliano l\'albero e il drago ti segue con lo sguardo.');
+  fight('ladone',()=>{S.f.mela=1;gain('mela')})});
+place('achille',8,11,'🛡','Arena di Achille',()=>{
+  if(S.f.achille)return talk('🛡','Achille','«Meglio servo tra i vivi che re tra i morti, dissi. Tu che ne pensi?»');
+  scene('🛡','Achille','«Un altro che vuole la gloria. Combatti o chiacchieri?»',[['Combatti',()=>fight('achille',()=>{S.f.achille=1})],['Chiacchiero',()=>talk('🛡','Achille','«Il mio tallone? Non so di cosa parli…»')]])});
+place('arianna',7,13,'🧶','Casa di Arianna',()=>{
+  if(S.q.teseo===1&&!S.f.arianna){S.f.arianna=1;return talk('🧶','Arianna','Ascolta il messaggio di Teseo. «Ormai è tardi… ma ricordagli che gli ho perdonato tutto.»')}
+  if(S.q.ade===1&&!has('filo')&&!S.f.minotauro){gain('filo');return talk('🧶','Arianna','«Lega il filo all\'ingresso. E questa volta, chi mi porta con sé non mi abbandoni a Nasso.»')}
+  talk('🧶','Arianna','«Teseo mi aveva promesso tante cose…»')});
+place('labirinto',9,14,'🌀','Labirinto',()=>{
+  if(S.f.minotauro||S.q.ade!==1)return talk('🌀','Teseo','«Là dentro ho lasciato la mia giovinezza.»');
+  scene('🌀','Teseo','«Senza un filo non ne uscirai. Entri?»',[['Entra',()=>maze(0)],['Non ancora']])});
+function maze(n){
+  if(n>=3)return fight('minotauro',()=>{S.f.minotauro=1;if(has('filo'))use('filo')});
+  const right=rnd(3);
+  scene('🌀','Bivio '+(n+1)+' di 3',has('filo')?'Il filo vibra verso il passaggio giusto: '+['sinistra','centro','destra'][right]+'.':'Tre corridoi identici. Da dove viene il muggito?',
+    ['⬅ Sinistra','⬆ Centro','➡ Destra'].map((l,i)=>[l,()=>{if(i===right)return maze(n+1);S.hp-=8;if(S.hp<=0)return defeat({name:'Il Labirinto'});scene('🧱','Vicolo cieco','Ti perdi e giri a vuoto: -8 di Luce.',[['Riprova',()=>maze(n)],['Torna indietro']])}]));
+}
+place('orfeo',8,17,'🎵','Salice di Orfeo',()=>{
+  if(S.f.euridice)return talk('🎵','Orfeo ed Euridice','Cantano insieme. Il salice è fiorito.');
+  if(S.q.apollo!==1)return talk('🎵','Orfeo','Non alza nemmeno lo sguardo dalla cetra spezzata.');
+  S.f.orfeo=1;talk('🎵','Orfeo','«Lei è oltre lo Stige, alla Porta di Cerbero. Io ho già fallito una volta. Valla a prendere tu.»')});
+place('cerbero',9,20,'🐕','Porta di Cerbero',()=>{
+  if(S.f.euridice||!S.f.orfeo)return talk('🐕','Cerbero','Tre teste ringhiano insieme.');
+  if(!has('focaccia'))return talk('🐕','Cerbero','Non ti lascia passare. Ti serve una focaccia al miele (tempio di Demetra).');
+  scene('🐕','Cerbero','Annusa la focaccia, la divora e si addormenta. Euridice ti prende la mano… ma non devi MAI voltarti.',[['Incamminati',()=>{use('focaccia');escort(0)}]])});
+const TEMPT=['«Sei sicuro che io sia ancora qui?»','Senti un grido alle tue spalle.','I passi dietro di te si fermano.','«Guardami, ti prego. Solo un istante.»','Vedi già la luce. Il silenzio è totale.'];
+function escort(n){
+  if(n>=TEMPT.length){S.f.euridice=1;log('Euridice è tornata alla luce.');return talk('🌅','Alla luce','Non ti sei voltato. Euridice corre verso Orfeo.')}
+  scene('🕯','La risalita '+(n+1)+'/'+TEMPT.length,TEMPT[n],[['👣 Prosegui senza voltarti',()=>escort(n+1)],['👀 Voltati',()=>talk('🌫','Svanita','Euridice torna tra le ombre. Puoi riprovare, con un\'altra focaccia.')]]);
+}
+place('caronte',6,18,'🛶','Traghetto di Caronte',()=>{
+  if(S.f.pass)return talk('🛶','Caronte','«Passa pure. Ormai sei di casa.»');
+  scene('🛶','Caronte','«Dieci oboli, e traghetto per sempre.»',[['Paga 10 oboli',()=>{S.ob-=10;S.f.pass=1;log('Ora puoi attraversare lo Stige.')},S.ob<10],['Torno dopo']])});
+place('tartaro',6,21,'⏳','Tartaro',()=>{
+  if(S.f.fine)return talk('⛓','Tartaro','Le catene tengono. Per ora.');
+  if(!S.f.benedetto)return talk('⏳','Le porte del Tartaro','Sono sigillate. Servono '+NEED+' sigilli e la benedizione del Consiglio sull\'Olimpo.');
+  scene('⏳','Crono','«Ho divorato i miei figli. Credi che un imperatore mi faccia paura?»',[['Combatti',()=>fight('crono',()=>{S.f.fine=1;log('👑 Crono è di nuovo in catene!');talk('⚡','Zeus','«Ce l\'hai fatta. Sali sull\'Olimpo: il Consiglio deve decidere con te.»')})],['Preparati ancora']])});
+
+/* ---------- ERA DEGLI EROI: nuove regioni ---------- */
+const ALLQ=()=>({...GODS,...HEROES});
+const gesta=()=>Object.keys(HEROES).filter(h=>S.q[h]===2).length;
+const HEROES={
+ eracle:{n:'Eracle',i:'💪',at:[15,4],order:"Mi resta una fatica da compiere anche da morto: il Leone di Nemea. Il suo pelo respinge il ferro, ma non il coraggio. La sua tana è nella foresta, a sud di qui.",hint:"Cerca la tana nella foresta di Nemea. Colpiscilo con il Coraggio: io lo strozzai a mani nude.",thanks:"«La belva è domata! Indossa la sua pelle: nessun artiglio ti graffierà più come prima.»",done:()=>S.f.leone,reward:()=>gain('pelle'),prize:'Pelle del leone (−2 danni subiti)'},
+ giasone:{n:'Giasone',i:'⚓',at:[14,13],order:"La mia nave Argo è ferma sulla riva. Voglio il Vello d'oro, nel bosco di Ares a est. Un drago lo veglia: Medea, qui vicino, sa come addormentarlo.",hint:"Il bosco è a est, tra la riva e le lande di fuoco. Medea vende un sonnifero; altrimenti dovrai battere il drago.",thanks:"«Il Vello! Gli Argonauti canteranno di te. Prendi la mia parte di gloria.»",done:()=>has('vello'),reward:()=>{use('vello');S.max+=30;S.hp=S.max},prize:'Luce massima +30'},
+ ettore:{n:'Ettore',i:'⚔',at:[22,8],order:"Sono Ettore, difensore di Troia. Anche da morto non rifiuto un duello leale. Vuoi misurarti con me?",hint:"Il duello ti attende. Ettore ama la sua famiglia: forse l'Armonia lo commuoverà.",act:()=>fight('ettore',()=>{S.f.ettore=1}),thanks:"«Un duello onorevole. Che i tuoi dei ti siano più clementi dei miei.»",done:()=>S.f.ettore,reward:()=>{S.max+=15;S.hp=S.max},prize:'Luce massima +15'},
+ bellerofonte:{n:'Bellerofonte',i:'🏇',at:[21,4],order:"La Chimera devasta la piana a sud-est. Con Pegaso la inseguii, ma ho perso il favore degli dei. Abbattila: Pegaso sarà tuo.",hint:"Il covo è sulla piana, a est di qui. La Chimera ha tre teste: l'Astuzia è il suo punto debole.",thanks:"«Pegaso ti accoglie, vedi? Vola dove vuoi: mari e fiumi non saranno più ostacoli.»",done:()=>S.f.chimera,reward:()=>gain('pegaso'),prize:'Pegaso: voli sopra mari e fiumi'},
+ edipo:{n:'Edipo',i:'🦯',at:[15,9],order:"Sciolsi l'enigma della Sfinge e fu la mia rovina. Ora ne ha altri tre, e uccide chi sbaglia. Risolvili al posto mio.",hint:"La Sfinge è nel deserto, a sud-est. Pensa a lungo prima di rispondere.",thanks:"«Tre enigmi risolti! Ora la Sfinge tace. Fai buon uso di ciò che sai.»",done:()=>S.f.sfinge,reward:()=>{S.sag+=2;S.ob+=40},prize:'40 oboli e Astuzia +2'},
+ perseo:{n:'Perseo',i:'🗡',at:[19,6],order:"Il mostro marino Ceto minaccia ancora Andromeda, su uno scoglio a est. Per raggiungerlo ti serve una nave e molto coraggio.",hint:"Lo scoglio è nel mare orientale, a sud-est delle montagne. Ceto teme il coraggio.",thanks:"«Andromeda è libera! Un debito di cuore verso di te.»",done:()=>S.f.ceto,reward:()=>{S.cor+=3;S.ob+=40},prize:'Coraggio +3 e 40 oboli'},
+ nausicaa:{n:'Nausicaa',i:'🌸',at:[23,12],order:"Giocavo a palla sulla spiaggia e la mia palla d'oro è finita sull'isola di Calipso, a sud. Me la riporti?",hint:"L'isola di Calipso è a sud. Lei vorrebbe trattenerti: non farti incantare.",thanks:"«La mia palla d'oro! Ti ringrazio con tutto il cuore.»",done:()=>has('palla'),reward:()=>{use('palla');S.arm+=3;S.ob+=30},prize:'Armonia +3 e 30 oboli'},
+ dedalo:{n:'Dedalo',i:'🪽',at:[19,1],order:"Mio figlio Icaro volò troppo vicino al sole e cadde in mare. Riportami la sua ala: giace su uno scoglio a sud-ovest.",hint:"Ti serve una nave. Lo scoglio è nel mare a sud-ovest, vicino alle Sirene.",thanks:"«La sua ala… grazie. Ti insegno ciò che ho capito troppo tardi.»",done:()=>has('ala'),reward:()=>{use('ala');S.sag+=3;S.ob+=50},prize:'Astuzia +3 e 50 oboli'}};
+function hero(h){
+  const G=HEROES[h],q=S.q[h]||0;
+  if(!q)return scene(G.i,G.n,`«${G.order}»\n\nRicompensa: ${G.prize}`,[['Accetto',()=>{S.q[h]=1;if(G.start)G.start();log('Gesta di '+G.n+' accettata.')}],['Non ora']]);
+  if(q===1){
+    if(G.done())return scene(G.i,G.n,G.thanks,[['Ricevi la ricompensa',()=>{S.q[h]=2;xp(40);if(G.minor)favor(h,3);G.reward();log('⭐ Gesta di '+G.n+' compiuta ('+gesta()+'/'+Object.keys(HEROES).length+').')}]]);
+    return scene(G.i,G.n,`«${G.hint}»`,G.act?[['⚔ Duello',G.act],['Non ora']]:[['Capito']]);
+  }
+  scene(G.i,G.n,'«Che gli dei ti proteggano, viandante.»');
+}
+for(const h in HEROES){const G=HEROES[h];place(h,G.at[0],G.at[1],G.i,G.n,()=>hero(h))}
+function chain(face,name,list,win,n=0){
+  if(n>=list.length)return win();
+  const[q,opts,right]=list[n];
+  scene(face,name+' ('+(n+1)+'/'+list.length+')',q,opts.map((o,i)=>[o,()=>{
+    if(i===right)chain(face,name,list,win,n+1);
+    else{S.hp=Math.max(1,S.hp-12);scene(face,name,'«Sbagliato!» Perdi 12 di Luce. Torna quando avrai riflettuto.')}}]));
+}
+vein('v4',14,1);vein('v5',19,16);
+place('nemea',16,6,'🦁','Tana del Leone',()=>{
+  if(S.f.leone)return talk('🌲','Nemea','La foresta è silenziosa. Il leone non ruggisce più.');
+  if(S.q.eracle!==1)return talk('🌲','Nemea','Un ruggito scuote gli alberi. Meglio avere un buon motivo per entrare (parla con Eracle).');
+  fight('leone',()=>{S.f.leone=1})});
+place('medea',18,13,'🧙‍♀️','Medea',()=>{
+  if(has('sonnifero')||S.f.vello||S.q.giasone!==1)return talk('🧙‍♀️','Medea','«Un uomo, una promessa, un tradimento. Diffida dei giuramenti, viandante.»');
+  scene('🧙‍♀️','Medea','«Giasone ti manda? Il drago dorme con questo, ma ogni incantesimo ha il suo prezzo.»',[['🧪 Compra il sonnifero (15 oboli)',()=>{S.ob-=15;gain('sonnifero')},S.ob<15],['Preferisco affrontare il drago']])});
+place('colchide',16,14,'🐏','Bosco di Ares',()=>{
+  if(S.f.vello)return talk('🌲','Bosco di Ares','Resta solo la quercia dove il Vello pendeva.');
+  if(S.q.giasone!==1)return talk('🌲','Bosco di Ares','Un bagliore dorato tra le fronde. Un drago veglia: meglio non entrare senza motivo (parla con Giasone).');
+  if(has('sonnifero')){use('sonnifero');S.f.vello=1;gain('vello');return talk('🐏','Il Vello d\'oro','Il drago crolla addormentato. Stacchi il Vello dall\'albero.')}
+  fight('drago',()=>{S.f.vello=1;gain('vello')})});
+place('chimera',24,5,'👹','Covo della Chimera',()=>{
+  if(S.f.chimera)return talk('🌋','Covo','Ossa e cenere. La Chimera non tornerà.');
+  if(S.q.bellerofonte!==1)return talk('🌋','Covo','Un fiato di fuoco ti sfiora. Meglio avere un buon motivo (parla con Bellerofonte).');
+  fight('chimera',()=>{S.f.chimera=1})});
+place('sfinge',17,11,'🗿','Sfinge',()=>{
+  if(S.f.sfinge)return talk('🗿','La Sfinge','«Mi hai battuta, mortale. Che noia, ora.»');
+  if(S.q.edipo!==1)return talk('🗿','La Sfinge','Ti fissa con occhi di brace. «Torna quando qualcuno ti avrà parlato di me.» (Parla con Edipo.)');
+  chain('🗿','La Sfinge',[
+    ['«Ho città senza case, fiumi senz\'acqua, foreste senza alberi. Che cosa sono?»',['Una mappa','Un sogno','Un deserto'],0],
+    ['«Al mattino cammino su quattro zampe, a mezzogiorno su due, alla sera su tre.»',['Il serpente','L\'uomo','Il drago'],1],
+    ['«Più è grande, meno si vede.»',['Il buio','Il mare','Il silenzio'],0]],
+    ()=>{S.f.sfinge=1;talk('🗿','La Sfinge','«Tre su tre. Hai la mia stima.»')})});
+place('ceto',24,10,'🐋','Scoglio di Andromeda',()=>{
+  if(S.f.ceto)return talk('🌊','Scoglio','Le catene di Andromeda giacciono spezzate sulla roccia.');
+  if(S.q.perseo!==1)return talk('🌊','Scoglio','Un\'ombra enorme sfiora la nave. Meglio avere un motivo prima di sfidarla (parla con Perseo).');
+  fight('ceto',()=>{S.f.ceto=1})});
+place('calipso',24,15,'🏝','Isola di Calipso',()=>{
+  if(S.q.nausicaa===1&&!has('palla')&&!S.f.palla)return scene('🏝','Calipso','«Resta con me. Ti darò l\'immortalità.»\nLa palla d\'oro di Nausicaa brilla accanto al suo letto.',[['🟡 Prendi la palla e riparti',()=>{S.f.palla=1;gain('palla')}],['💤 Resta una settimana',()=>{S.day+=7;S.hp=S.max;log('Hai riposato sull\'isola di Calipso.')}]]);
+  talk('🏝','Calipso','«Ulisse è rimasto sette anni. Poi ha pianto ogni giorno sulla riva.»')});
+place('alcinoo',24,12,'🏰','Reggia di Alcinoo',()=>{
+  if((S.f.cena||0)>S.day)return talk('🏰','Alcinoo','«Sei il benvenuto, ospite. La tavola sarà di nuovo imbandita fra qualche alba.»');
+  scene('🏰','Alcinoo','Il re dei Feaci ti accoglie al banchetto. Un aedo canta le imprese di un imperatore. Sono le tue?',[['🍽 Siedi a tavola',()=>{S.f.cena=S.day+6;S.hp=S.max;S.ob+=10;xp(8);toast('Il banchetto ti ristora: +10 oboli.')}],['Declina con garbo']])});
+place('musa',17,2,'📜','Monte Parnaso',()=>{
+  if(S.f.musa)return talk('📜','Calliope','«I tuoi versi sono sulle labbra dei poeti dell\'Olimpo.»');
+  const pick=(k,t)=>[t,()=>{S.f.musa=1;S[k]+=2;talk('📜','Calliope','«Sia così scritto.» '+STAT[k]+' +2.')}];
+  scene('📜','Calliope, musa dell\'epica','«Dimmi come vuoi che il mondo ti ricordi'+(S.legacy?', tu che hai regnato '+S.legacy.reign+' giorni':'')+'.»',[pick('cor','Come conquistatore'),pick('sag','Come costruttore sapiente'),pick('arm','Come sovrano amato')])});
+place('ippocrene',22,3,'⛲','Fonte Ippocrene',()=>{if(!S.f.ippo){S.f.ippo=1;S.arm++}S.hp=S.max;talk('⛲','Fonte Ippocrene','Dove Pegaso batté lo zoccolo sgorgò l\'acqua dei poeti. La tua Luce è piena.')});
+place('eolo',0,15,'🌬','Isola di Eolo',()=>{
+  if(S.f.eolo)return talk('🌬','Eolo','«Ho già dato. Non farmi arrabbiare con i venti.»');
+  scene('🌬','Eolo','«Ho chiuso i venti in questo otre. Non aprirlo, o ti pentirai come i compagni di Ulisse.»',[['Prendi l\'otre',()=>{S.f.eolo=1;gain('otre')}]])});
+place('cassandra',21,9,'🔮','Cassandra',()=>{
+  if(S.f.cassandra)return talk('🔮','Cassandra','«Nessuno mi crede mai. Ma tu mi hai ascoltata.»');
+  scene('🔮','Cassandra','«Vedo le catene di Crono spezzarsi. Vedo il suo punto debole: teme l\'Astuzia. Lo dico a chiunque, ma nessuno mi crede.»',[['Ti credo',()=>{S.f.cassandra=1;xp(10);log('Cassandra: Crono teme l\'Astuzia.')}]])});
+place('sisifo',15,19,'🪨','Sisifo',()=>{
+  if((S.f.sisifo||0)>S.day)return talk('🪨','Sisifo','Il masso è tornato a valle. «Ricomincio domani», sospira.');
+  scene('🪨','Sisifo','«Il masso non resta mai in cima. Mi aiuti a spingerlo?»',[['💪 Spingi (−10 Luce)',()=>{S.f.sisifo=S.day+4;S.hp=Math.max(1,S.hp-10);S.cor++;xp(10);talk('🪨','Sisifo','Il masso rotola giù. Ma tu hai guadagnato Coraggio +1.')}],['Non ora']])});
+place('tantalo',18,20,'🍇','Tantalo',()=>{
+  if(S.f.tantalo)return talk('🍇','Tantalo','«Le fronde si scostano ancora. Ma grazie per la focaccia.»');
+  scene('🍇','Tantalo','Immerso nell\'acqua fino al collo, ha sete. «Un boccone, almeno uno…»',[['🥧 Dagli una focaccia',()=>{use('focaccia');S.f.tantalo=1;for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)S.seen[key(c,r)]=1;xp(20);talk('🍇','Tantalo','In cambio ti sussurra la mappa dell\'aldilà: tutta la terra si rivela.')},!has('focaccia')],['Prosegui']])});
+place('pandora',20,21,'🏺','Vaso di Pandora',()=>{
+  if(S.f.pandora)return talk('🏺','Il vaso','Vuoto e muto. Solo l\'eco della Speranza.');
+  scene('🏺','Il vaso di Pandora','Un vaso sigillato vibra. Dentro, tutti i mali del mondo.',[['Apri il vaso',()=>fight('ombra',()=>{S.f.pandora=1;S.max+=15;S.hp=S.max;talk('🕊','Speranza','Sul fondo rimane l\'unico bene: la Speranza. Luce massima +15.')})],['Lascialo chiuso']])});
+place('narciso',22,16,'🌼','Fonte di Narciso',()=>{
+  if(S.f.narciso)return talk('🌼','Fonte di Narciso','Un fiore bianco cresce sulla riva.');
+  scene('🌼','Fonte di Narciso','Un lago limpido, un giovane che non riesce a staccarsi dal suo riflesso.',[['👀 Specchiati',()=>{S.f.narciso=1;S.hp=Math.max(1,S.hp-12);S.sag++;talk('🌼','Fonte di Narciso','Per un istante ti perdi. Impari che la vanità consuma: Astuzia +1, ma perdi 12 Luce.')}],['Distogli lo sguardo']])});
+place('fucina',16,15,'⚒','Fucina dei Ciclopi',()=>scene('⚒','Brontes, il ciclope fabbro','«Un minerale celeste e 20 oboli: ti tempro l\'arma.»',[['🔥 Tempra le armi (+2 Coraggio)',()=>{use('minerale');S.ob-=20;S.cor+=2},!has('minerale')||S.ob<20],['Torna dopo']]));
+place('icaro',4,16,'🪶','Scoglio di Icaro',()=>{
+  if(S.f.ala||S.q.dedalo!==1)return talk('🪶','Scoglio','Piume e cera sparse tra le onde.');
+  S.f.ala=1;gain('ala');talk('🪶','Ala di Icaro','Raccogli l\'ala spezzata tra gli scogli.')});
+
+/* ---------- ESTREMO ORIENTE: mostri maggiori e nuove gesta ---------- */
+Object.assign(HEROES,{
+ atalanta:{n:'Atalanta',i:'🏹',at:[26,6],order:"Un cinghiale enorme devasta Calidone. Nessun uomo l'ha battuto: dimostra che anche tu sai cacciare!",hint:"La selva di Calidone è poco a sud-est di qui. Il cinghiale è forte: colpiscilo con il Coraggio.",thanks:"«Ben fatto! Hai la mira di un'amazzone. Prendi la tua parte.»",done:()=>S.f.cinghiale,reward:()=>{S.cor+=2;S.ob+=40},prize:'Coraggio +2 e 40 oboli'},
+ pentesilea:{n:'Pentesilea',i:'🛡',at:[28,5],order:"Sono la regina delle Amazzoni. Voglio sapere se un imperatore sa ancora combattere. Duello leale!",hint:"Il duello ti attende. Pentesilea ha un punto debole: la sua fretta, che l'Astuzia sa sfruttare.",act:()=>fight('pentesilea',()=>{S.f.pentesilea=1}),thanks:"«Mi hai battuta con onore. Le Amazzoni ti rispetteranno.»",done:()=>S.f.pentesilea,reward:()=>{S.max+=15;S.hp=S.max},prize:'Luce massima +15'},
+ mida:{n:'Mida',i:'👑',at:[33,6],order:"Dioniso mi ha dato il tocco d'oro e non riesco più a mangiare! Portami l'acqua dalla sorgente del Pattolo, poco a sud: lava ogni incantesimo.",hint:"La sorgente del Pattolo è a sud del mio palazzo, nel giardino.",thanks:"«Libero! Il cibo è di nuovo cibo! Prendi un po' del mio oro.»",done:()=>has('pattolo'),reward:()=>{use('pattolo');S.ob+=80},prize:'80 oboli'},
+ psiche:{n:'Psiche',i:'🦋',at:[31,3],order:"Afrodite mi impone tre prove impossibili per riavere Eros. Aiutami a risolverle: conosco il campo dei semi, a sud.",hint:"Le prove sono nel campo a sud di qui. Ragiona con calma: nessuna richiede la forza.",thanks:"«Le prove sono superate! Eros mi aspetta. Grazie, amico mio.»",done:()=>S.f.psiche,reward:()=>{S.arm+=3;gain('ambrosia',2)},prize:'Armonia +3 e 2 ambrosie'},
+ penelope:{n:'Penelope',i:'🧵',at:[34,13],order:"Aspetto Ulisse da vent'anni. Portagli questo messaggio al suo porto: «Il letto è ancora lì, intatto.»",hint:"Ulisse è al suo porto, a ovest, oltre il mare. Riferiscigli il messaggio.",thanks:"«Gli hai parlato! Dunque vive ancora nel ricordo. Grazie.»",done:()=>S.f.ulisseMsg,reward:()=>{S.arm+=2;S.ob+=40},prize:'Armonia +2 e 40 oboli'},
+ teseo:{n:'Teseo',i:'🗡',at:[10,15],order:"Ho abbandonato Arianna a Nasso, dopo che mi aiutò a vincere il Minotauro. Dille che mi pento.",hint:"Arianna vive in una casa a nord-ovest di qui, vicino al Labirinto.",thanks:"«Le hai parlato? Che gli dei mi perdonino.»",done:()=>S.f.arianna,reward:()=>{S.sag+=1;S.ob+=30;gain('filo')},prize:'Astuzia +1, 30 oboli e un filo'}});
+function bossDone(k,fn){
+  S.f[k]=1;if(fn)fn();
+  if(S.f.atlante&&S.f.scilla&&S.f.alcioneo&&!S.f.corona){S.f.corona=1;S.cor+=3;S.sag+=3;S.arm+=3;log('👑 Corona del campione!');
+    scene('👑','Corona del campione','Hai sconfitto Atlante, Scilla e Alcioneo. Gli dei ti incoronano campione dei mostri: Coraggio, Astuzia e Armonia +3.')}
+}
+for(const h of['atalanta','pentesilea','mida','psiche','penelope','teseo']){const G=HEROES[h];place(h,G.at[0],G.at[1],G.i,G.n,()=>hero(h))}
+place('calidone',28,7,'🐗','Selva di Calidone',()=>{
+  if(S.f.cinghiale)return talk('🌲','Calidone','La selva è calma: solo zanne e impronte.');
+  if(S.q.atalanta!==1)return talk('🌲','Calidone','Sotto gli alberi qualcosa grufola. Meglio avere un buon motivo (parla con Atalanta).');
+  fight('cinghiale',()=>{S.f.cinghiale=1})});
+place('pattolo',32,8,'⛲','Sorgente del Pattolo',()=>{
+  if(S.q.mida===1&&!has('pattolo')&&!S.f.pattolo){S.f.pattolo=1;gain('pattolo');return talk('🏺','Sorgente del Pattolo','Riempi un\'anfora: l\'acqua brilla come oro liquido.')}
+  S.hp=S.max;talk('⛲','Sorgente del Pattolo','Le sabbie del fondo luccicano. La tua Luce è piena.')});
+place('prove',30,4,'🌾','Campo dei semi',()=>{
+  if(S.f.psiche)return talk('🌾','Campo dei semi','I semi sono ordinati. Le formiche si sono rimesse al lavoro.');
+  if(S.q.psiche!==1)return talk('🌾','Campo dei semi','Un mucchio enorme di semi misti. Qualcuno ne ha bisogno (parla con Psiche).');
+  chain('🦋','Le prove di Psiche',[
+    ['«Ti serve la lana d\'oro dalle pecore feroci. Come la prendi senza rischiare la vita?»',['Le sfidi a viso aperto','Aspetti la sera e usi le canne del fiume','Le inganni con un travestimento'],1],
+    ['«Come separi grano, orzo e lenticchie in una notte sola?»',['Chiami le formiche','Lo fai da sola','Ti affidi alla fortuna'],0],
+    ['«Ti danno una scatola: non aprirla! Che fai?»',['La apri per curiosità','La porti intatta ad Afrodite','La getti nel fiume'],1]],
+    ()=>{S.f.psiche=1;talk('🦋','Prove superate','Con pazienza e un po\' di ingegno, le tre prove sono compiute.')})});
+place('eros',29,2,'💘','Tempio di Eros',()=>{
+  if(S.q.psiche===2&&!S.f.eros){S.f.eros=1;S.arm+=2;return talk('💘','Eros','«Psiche è di nuovo con me. Prendi questo dono: Armonia +2.»')}
+  talk('💘','Eros','«L\'amore non si compra. Ma può essere riconquistato.»')});
+place('lotofagi',33,12,'🌺','Isola dei Lotofagi',()=>{
+  if(S.f.loto)return talk('🌺','Lotofagi','Il profumo è dolce, ma ormai sai resistere.');
+  scene('🌺','I Lotofagi','Ti offrono fiori di loto: chi li mangia dimentica la patria.',[
+    ['🌸 Mangia il loto',()=>{S.f.loto=1;S.day+=5;S.hp=S.max;S.ob=Math.max(0,S.ob-20);talk('🌺','Dolce oblio','Passano cinque albe. Ti risvegli riposato, ma senza 20 oboli.')}],
+    ['🙅 Rifiuta, come Ulisse',()=>{S.f.loto=1;S.sag++;talk('🌺','Resistenza','Ritiri la mano: Astuzia +1.')}]])});
+place('beati',33,16,'🏝','Isole dei Beati',()=>{
+  S.hp=S.max;if(!S.f.beati){S.f.beati=1;S.max+=10;S.hp=S.max;return talk('🏝','Isole dei Beati','L\'aria è di zafferano e nessuno invecchia. Luce massima +10.')}
+  talk('🏝','Isole dei Beati','Sul prato i poeti discutono di tutto. La tua Luce è piena.')});
+place('scilla',29,15,'🐙','Stretto di Scilla',()=>{
+  if(S.f.scilla)return talk('🌊','Stretto','Le sei teste di Scilla non affiorano più dalle onde.');
+  scene('🐙','Scilla','Sei teste dai denti aguzzi sbucano dalle onde. «Passa e ti divoro!»',[['⚔ Sfida Scilla',()=>fight('scilla',()=>bossDone('scilla',()=>{gain('ambrosia',2)}))],['Passa oltre']])});
+place('atlante',31,1,'🏔','Atlante, il Titano',()=>{
+  if(S.f.atlante)return talk('🏔','Atlante','Il Titano regge il cielo senza più lamentarsi. «Grazie per l\'incontro.»');
+  scene('🏔','Atlante','Il Titano geme sotto il peso del cielo. «Combattimi, oppure aiutami a reggerlo, se osi.»',[
+    ['⚔ Sfida il Titano',()=>fight('atlante',()=>bossDone('atlante',()=>{S.max+=40;S.hp=S.max}))],
+    ['🌌 Reggi il cielo per un istante',()=>{if(S.f.atlanteAiuto)return talk('🏔','Atlante','«Ora tocca a me.»');S.f.atlanteAiuto=1;S.hp=Math.max(1,S.hp-15);S.cor++;talk('🏔','Atlante','Il peso è insopportabile. Perdi 15 di Luce, ma guadagni Coraggio +1.')}],['Lascialo in pace']])});
+place('alcioneo',28,20,'🧟','Campi di Flegra',()=>{
+  if(S.f.alcioneo)return talk('⚔','Flegra','I giganti dormono sotto il suolo.');
+  scene('🧟','Alcioneo, il gigante','Un gigante immortale sul suo suolo natale: «Nessun dio può uccidermi qui!»',[['⚔ Sfida il gigante',()=>fight('alcioneo',()=>bossDone('alcioneo',()=>{gain('ambrosia',2);S.ob+=60}))],['Passa oltre']])});
+
+/* ---------- EREBO: la zona sotterranea ---------- */
+Object.assign(HEROES,{
+ persefone:{n:'Persefone',i:'🌱',at:[14,25],order:"Regno qui sei mesi l'anno. Le Erinni, le mie guardiane, sono impazzite e tormentano le anime. Calmale: il loro covo è a sud.",hint:"Il covo delle Erinni è a sud del mio palazzo. L'Armonia le placa meglio della spada.",thanks:"«Le Erinni sono tornate in sé. Il mio regno ti è grato.»",done:()=>S.f.erinni,reward:()=>{gain('ambrosia',3);S.arm+=2},prize:'3 ambrosie e Armonia +2'},
+ piritoo:{n:'Piritoo',i:'💺',at:[10,30],order:"Sono incollato alla Sedia dell'Oblio dai tempi di Teseo. Liberami: tirami con forza, persuadi il Fato o trova un'astuzia.",hint:"Tenta con la forza, l'armonia o l'astuzia: statistica più dado deve fare almeno 14.",thanks:"«Libero! Dopo tanti secoli! Prendi la mia gratitudine.»",done:()=>S.f.piritoo,reward:()=>{S.cor++;S.sag++;S.arm++;S.ob+=50},prize:'Tutte le statistiche +1 e 50 oboli'}});
+for(const h of['persefone','piritoo']){const G=HEROES[h];place(h,G.at[0],G.at[1],G.i,G.n,()=>hero(h))}
+function teleport(c,r,t){S.c=c;S.r=r;sel=null;reveal();log(t);center()}
+function trial(stat,target,win,label,note='Riprova!'){
+  const d=1+rnd(6),t=S[stat]+d;
+  if(t>=target)return win();
+  S.hp=Math.max(1,S.hp-12);
+  scene('🎲','Prova fallita',label+'\n🎲 '+d+' + '+STAT[stat]+' '+S[stat]+' = '+t+' (serve '+target+').\nPerdi 12 di Luce. '+note);
+}
+place('scala',4,20,'🕳','Scala dell\'Erebo',()=>scene('🕳','Scala dell\'Erebo','Una scala a chiocciola scende nelle viscere dell\'aldilà. Dal basso salgono sussurri e un caldo rosso.',[['⬇ Scendi nell\'Erebo',()=>teleport(4,24,'Sei sceso nell\'Erebo.')],['Non ora']]));
+place('risalita',4,24,'🪜','Scala di risalita',()=>scene('🪜','Scala di risalita','Una scala porta in superficie, alle Terre dei morti.',[['⬆ Risali',()=>teleport(4,20,'Sei risalito dall\'Erebo.')],['Resta']]));
+place('lete',9,27,'💧','Fonte del Lete',()=>scene('💧','Fonte del Lete','L\'acqua dell\'oblio. Chi la beve dimentica rancori e offese.',[['🥤 Bevi',()=>{let n=0;for(const g in S.fav)if(S.fav[g]<0){S.fav[g]=0;n++}S.hp=S.max;talk('💧','Oblio',n?'Gli dei offesi dimenticano le tue colpe ('+n+').':'Ti senti leggero. La tua Luce è piena.')}],['Passa oltre']]));
+place('tribunale',17,28,'⚖','Tribunale di Minosse',()=>{
+  if(S.f.giudizio)return talk('⚖','Minosse','«Il tuo caso è chiuso. Vai in pace.»');
+  const sc=Math.max(0,Object.values(S.fav).reduce((a,b)=>a+b,0)+seals()*2+gesta()*2);
+  const j=(k,t)=>[t,()=>{S.f.giudizio=1;S[k]+=2;const o=sc*3;S.ob+=o;log('Il Tribunale ti ha assolto.');talk('⚖','Verdetto','«Assolto.» '+STAT[k]+' +2 e '+o+' oboli per la tua condotta.')}];
+  scene('⚖','Il giudizio dei morti','Minosse, Radamanto ed Eaco leggono la tua vita'+(S.legacy?': '+S.legacy.reign+' giorni di regno e '+S.legacy.col+' colonie':'')+'.\nPunteggio del tuo cuore: '+sc+'.\n«Con quale virtù ti difendi?»',[j('cor','🛡 Il coraggio'),j('sag','🦉 La saggezza'),j('arm','🎵 La concordia')])});
+place('asfodeli',28,26,'🌼','Campi Asfodeli',()=>{S.hp=S.max;talk('🌼','Campi Asfodeli','Le anime comuni vagano tra i fiori pallidi. Una di loro sussurra:\n'+voice())});
+place('ipno',31,29,'😴','Grotta di Ipno',()=>scene('😴','Ipno, dio del sonno','Un dio addormentato con papaveri tra i capelli. «Dormi… dormi…»',[['💤 Dormi qualche giorno',()=>{S.day+=2;S.hp=S.max;if(Math.random()<.4)fight('ombra',()=>talk('😴','Incubo vinto','Ti svegli sudato ma rinvigorito.'));else talk('😴','Buon sonno','Due albe passano. Sei riposato.')}],['Lascialo dormire']]));
+place('sedia',10,31,'💺','Sedia dell\'Oblio',()=>{
+  if(S.f.piritoo)return talk('💺','Sedia dell\'Oblio','Un trono di pietra vuoto. Chi vi siede dimentica tutto.');
+  if(S.q.piritoo!==1)return talk('💺','Sedia dell\'Oblio','Un uomo è incollato alla pietra. Parla prima con Piritoo.');
+  const ok=()=>{S.f.piritoo=1;talk('💺','Libero!','La sedia lascia la presa: Piritoo è libero.')};
+  scene('💺','Sedia dell\'Oblio','Piritoo è incollato alla pietra. Come lo liberi?',[
+    ['💪 Tira con forza (Coraggio)',()=>trial('cor',14,ok,'Tiri con tutte le forze.')],
+    ['🎵 Invoca il Fato (Armonia)',()=>trial('arm',14,ok,'Canti al Fato un\'antica preghiera.')],
+    ['🦉 Cerca un\'astuzia (Astuzia)',()=>trial('sag',14,ok,'Cerchi il punto debole della magia.')],['Non ora']])});
+place('erinni',18,34,'🦇','Covo delle Erinni',()=>{
+  if(S.f.erinni)return talk('🦇','Covo','Tre ombre dormono finalmente.');
+  if(S.q.persefone!==1)return talk('🦇','Covo','Ali e urla nel buio. Meglio avere un motivo prima di entrare (parla con Persefone).');
+  fight('erinni',()=>{S.f.erinni=1})});
+place('tifone',31,36,'🌪','Prigione di Tifone',()=>{
+  if(S.f.tifone)return talk('🌪','Tifone','Le catene di roccia tengono. Il vento tace.');
+  scene('🌪','Tifone','Il mostro dalle cento teste, sepolto sotto la roccia: «Zeus mi ha vinto, ma tu non sei Zeus!»',[['⚔ Sfida Tifone',()=>fight('tifone',()=>{S.f.tifone=1;S.max+=50;S.hp=S.max;S.cor+=2;S.sag+=2;S.arm+=2;log('🌪 Hai domato Tifone.')})],['Torna dopo']])});
+vein('v6',3,36);vein('v7',29,34);
+
+/* ---------- DEI MINORI ---------- */
+Object.assign(HEROES,{
+ pan:{n:'Pan',i:'🐐',at:[2,5],minor:1,order:"Le mie tre capre sono scappate per la foresta! Trovale prima che le mangi un lupo.",hint:"Cerca le capre: una poco a est del mio tempio, una a sud-ovest, una a sud-est.",thanks:"«Beeee! Sono tutte qui. Ti suono una melodia in tuo onore.»",done:()=>(S.f.capre||0)>=3,reward:()=>{S.arm+=2;gain('focaccia',2)},prize:'Armonia +2 e 2 focacce'},
+ estia:{n:'Estia',i:'🔥',at:[5,13],minor:1,order:"Il focolare dei Campi Elisi si sta spegnendo. Portami pane (una focaccia al miele) e un po' d'ambrosia per riaccenderlo.",hint:"La focaccia la vende Demetra; l'ambrosia si compra dai templi degli dei.",thanks:"«Il focolare è acceso! Vieni a scaldarti quando vuoi.»",done:()=>has('focaccia')&&has('ambrosia'),reward:()=>{use('focaccia');use('ambrosia');S.max+=20;S.hp=S.max},prize:'Luce massima +20'},
+ nike:{n:'Nike',i:'🏆',at:[8,9],minor:1,start:()=>{S.f.nikeStart=S.f.wins||0},order:"Voglio vedere la vittoria in azione: sconfiggi cinque nemici da quando mi parli e ti incoronerò d'alloro.",hint:'Sconfiggi cinque nemici in battaglia da quando mi hai parlato.',thanks:"«Cinque vittorie! Vieni, ti incorono.»",done:()=>(S.f.wins||0)-(S.f.nikeStart||0)>=5,reward:()=>{S.cor+=3;S.max+=10;S.hp=S.max},prize:'Coraggio +3 e Luce massima +10'},
+ nemesi:{n:'Nemesi',i:'⚖',at:[9,10],minor:1,order:"Chi disprezza gli dei ne paga il prezzo. Cancella i tuoi torti: non voglio vedere nessun dio offeso con te, e almeno quattro sigilli al tuo nome.",hint:"Fai offerte ai templi degli dei offesi, o bevi alla Fonte del Lete nell'Erebo. Servono almeno 4 sigilli.",thanks:"«La bilancia è pari. Va' in pace.»",done:()=>seals()>=4&&Object.values(S.fav).every(v=>v>=0),reward:()=>{S.sag+=2;S.cor+=2},prize:'Coraggio +2 e Astuzia +2'}});
+for(const h of['pan','estia','nike','nemesi']){const G=HEROES[h];place(h,G.at[0],G.at[1],G.i,'Tempio di '+G.n,()=>hero(h));PL[key(...G.at)].temple=true}
+const capra=(id,c,r)=>place(id,c,r,'🐐','Capra smarrita',()=>{
+  if(S.q.pan!==1||S.f[id])return talk('🐐','Capra','Una capra bruca placidamente.');
+  S.f[id]=1;S.f.capre=(S.f.capre||0)+1;talk('🐐','Capra ritrovata','Ti segue belando. Capre trovate: '+S.f.capre+'/3.')});
+capra('capra1',4,5);capra('capra2',0,8);capra('capra3',7,10);
+place('tiche',12,7,'🎰','Ruota di Tiche',()=>{
+  if(S.f.tiche===S.day)return talk('🎰','Tiche','«Una puntata per alba. La Fortuna è capricciosa.»');
+  scene('🎰','Tiche, dea della sorte','«Punta 10 oboli! Tiro un dado per te.»',[['🎲 Punta 10 oboli',()=>{S.f.tiche=S.day;S.ob-=10;const d=1+rnd(6);
+    if(d<=3)talk('🎰','Perso','Esce '+d+'. Nulla da fare.');
+    else if(d===4){S.ob+=10;talk('🎰','Pari','Esce 4. Riprendi la puntata.')}
+    else{const w=d===5?20:40;S.ob+=w;talk('🎰','Vinto!','Esce '+d+'. Guadagni '+w+' oboli.')}},S.ob<10],['Non ora']])});
+
+/* ---------- ABISSO DEL TARTARO (terzo livello) ---------- */
+Object.assign(HEROES,{
+ briareo:{n:'Briareo',i:'🖐',at:[9,50],order:"Sono uno dei tre Ecatonchiri, incatenato da Zeus per timore. Spezza le mie catene con la forza o l'ingegno.",hint:"Le catene sono poco a sud di qui: statistica più dado deve fare almeno 16.",thanks:"«Libero! Le mie cento mani sono al tuo servizio.»",done:()=>S.f.briareo,reward:()=>{S.cor+=3;S.max+=20;S.hp=S.max},prize:'Coraggio +3 e Luce massima +20'},
+ nyx:{n:'Nyx',i:'🌌',at:[16,54],order:"Io sono la Notte, madre del Sonno e della Morte. Da secoli nessuno mi porta un po' di luce. Dammi un'ambrosia e un minerale celeste.",hint:"Servono un'ambrosia e un minerale celeste.",thanks:"«Luce… che dolcezza. Ti donerò la mia protezione.»",done:()=>has('ambrosia')&&has('minerale'),reward:()=>{use('ambrosia');use('minerale');S.sag+=3;S.arm+=3},prize:'Astuzia +3 e Armonia +3'}});
+for(const h of['briareo','nyx']){const G=HEROES[h];place(h,G.at[0],G.at[1],G.i,G.n,()=>hero(h))}
+place('baratro',20,37,'🕳','Baratro del Tartaro',()=>{
+  if(!S.f.benedetto)return talk('🕳','Baratro','Un abisso nero, sigillato da una barriera di luce. Si aprirà quando il Consiglio degli dei aprirà le porte del Tartaro.');
+  scene('🕳','Baratro del Tartaro','La barriera è caduta. Sotto di te, un abisso grande quanto il cielo: il vero Tartaro, dove Zeus incatenò i Titani.',[['⬇ Scendi',()=>teleport(4,42,'Sei sceso nel Tartaro profondo.')],['Non ora']])});
+place('risalita2',4,42,'🪜','Scala del Tartaro',()=>scene('🪜','Risalita','Una scala conduce all\'Erebo.',[['⬆ Risali',()=>teleport(20,36,'Sei risalito nell\'Erebo.')],['Resta']]));
+place('ixion',10,44,'☸','Issione',()=>talk('☸','Issione','Legato a una ruota di fuoco: «Ho tentato di sedurre Era. Non farlo mai, viandante. Ma ascolta: Cassandra, nel deserto, ha visto bene.»'));
+place('danaidi',14,46,'🏺','Le Danaidi',()=>{
+  if((S.f.dana||0)>S.day)return talk('🏺','Danaidi','Le giare sono ancora vuote. Tornerai domani?');
+  scene('🏺','Le Danaidi','Cinquanta sorelle versano acqua in giare bucate. «Aiutaci un poco!»',[['💧 Aiuta a versare (−5 Luce)',()=>{S.f.dana=S.day+3;S.hp=Math.max(1,S.hp-5);xp(12);S.ob+=10;talk('🏺','Danaidi','Un po\' d\'acqua, un po\' di sollievo. Guadagni 12 esperienza e 10 oboli.')}],['Passa oltre']])});
+place('catene',9,51,'⛓','Catene di Briareo',()=>{
+  if(S.f.briareo)return talk('⛓','Catene','Spezzate. Briareo è libero.');
+  if(S.q.briareo!==1)return talk('⛓','Catene','Catene enormi e un gigante dalle cento mani. Parla prima con Briareo.');
+  const ok=()=>{S.f.briareo=1;talk('⛓','Libero!','Le catene cedono: le cento mani di Briareo si agitano.')};
+  scene('⛓','Catene di Briareo','Catene di bronzo grosse come torri. Come le spezzi?',[
+    ['💪 Strappale con forza (Coraggio)',()=>trial('cor',16,ok,'Ti aggrappi alle catene e tiri.')],
+    ['🦉 Trova la fessura (Astuzia)',()=>trial('sag',16,ok,'Cerchi l\'anello più debole.')],['Non ora']])});
+function fireTrial(n){
+  if(n>=3){S.f.fuoco=1;S.max+=30;S.hp=S.max;S.cor++;S.sag++;S.arm++;log('🔥 Hai superato le prove di fuoco.');return talk('🔥','Prove superate','Esci illeso dal Flegetonte: Luce massima +30 e tutte le statistiche +1.')}
+  const txt=['Un muro di fiamme alto come il cielo ti sbarra la strada.','Un labirinto di fumo nero ti confonde.','Un coro di Erinni ti urla nel fuoco.'][n],T=15+n*2;
+  scene('🔥','Prova di fuoco '+(n+1)+'/3',txt,[
+    ['💪 Lo attraversi (Coraggio)',()=>trial('cor',T,()=>fireTrial(n+1),'Ti getti tra le fiamme.','Dovrai ricominciare dalla prima prova.')],
+    ['🦉 Trovi un varco (Astuzia)',()=>trial('sag',T,()=>fireTrial(n+1),'Cerchi un passaggio.','Dovrai ricominciare dalla prima prova.')],
+    ['🎵 Calmi il fuoco (Armonia)',()=>trial('arm',T,()=>fireTrial(n+1),'Canti una melodia.','Dovrai ricominciare dalla prima prova.')]]);
+}
+place('fuoco',20,48,'🔥','Prove di fuoco',()=>{
+  if(S.f.fuoco)return talk('🔥','Flegetonte','Le fiamme ti riconoscono e si aprono.');
+  scene('🔥','Le prove del Flegetonte','Un\'arena di fiamme: tre prove in fila. Se fallisci perdi Luce, ma puoi riprovare.',[['🔥 Inizia le prove',()=>fireTrial(0)],['Non ora']])});
+function bossDone2(id){
+  S.f[id]=1;S.ob+=100;xp(60);
+  if(S.f.iperione&&S.f.ceo&&S.f.giapeto&&!S.f.titani){S.f.titani=1;S.cor+=4;S.sag+=4;S.arm+=4;log('⛓ I tre Titani sono domati.');
+    scene('⛓','Titanomachia','Iperione, Ceo e Giapeto sono incatenati. Coraggio, Astuzia e Armonia +4. Qualcosa si muove nella voragine, a sud-est.')}
+}
+const titan=(id,c,r,i,n,txt)=>place(id,c,r,i,n,()=>{
+  if(S.f[id])return talk(i,n,'Il Titano giace incatenato e silenzioso.');
+  scene(i,n,txt,[['⚔ Sfida il Titano',()=>fight(id,()=>bossDone2(id))],['Non ora']])});
+titan('iperione',28,44,'☀','Iperione',"Il Titano della luce, padre di Elio: «Sono caduto con i miei fratelli. Tu cadrai con me!»");
+titan('ceo',30,50,'🔭','Ceo',"Il Titano dell'intelletto: «Ho visto la tua fine in mille specchi.»");
+titan('giapeto',24,54,'⚒','Giapeto',"Il Titano padre di Prometeo e Atlante: «Non cederò più a nessun Olimpico.»");
+place('caos',32,55,'🌀','Voragine di Caos',()=>{
+  if(S.f.caos)return talk('🌀','Caos','La voragine tace. Per ora.');
+  if(!S.f.titani)return talk('🌀','La voragine','Un vuoto senza fondo. Qualcosa dorme laggiù. (Incatena prima Iperione, Ceo e Giapeto.)');
+  scene('🌀','Caos, la voragine primordiale','Prima degli dei, prima dei Titani, c\'era Lui. Ora si risveglia.',[['⚔ Affronta Caos',()=>fight('caos',()=>{S.f.caos=1;S.max+=100;S.hp=S.max;S.cor+=4;S.sag+=4;S.arm+=4;log('🌀 Hai domato Caos.');scene('🌀','Ultimo trionfo','Hai sconfitto ciò che precede gli dei. Luce massima +100 e tutte le statistiche +4.')})],['Non ora']])});
+vein('v8',5,55);vein('v9',31,43);
+
+/* ---------- VOCI E DISPUTE ---------- */
+const DISPUTE=[
+ ['Un fiume ha straripato sui campi delle anime.',['poseidone','Lascialo scorrere'],['demetra','Salva il raccolto']],
+ ['Due schiere di spiriti litigano per un confine.',['ares','Che combattano'],['atena','Proponi una tregua']],
+ ['Un banchetto è finito in rissa.',['dioniso','Versa altro vino'],['era','Rimetti ordine']],
+ ['Un cacciatore ha chiesto di abbattere un cervo bianco.',['artemide','Proibiscilo'],['apollo','Chiedi prima l\'oracolo']],
+ ['Un mercante di ombre vende fulmini falsi.',['ermes','Chiudi un occhio'],['efesto','Distruggi i falsi']]];
+function dispute(){
+  const[t,a,b]=pickOne(DISPUTE),opt=([g,l],other)=>[GODS[g].i+' '+l+' ('+GODS[g].n+')',()=>{favor(g,2);favor(other,-1);S.ob+=5;log('Disputa: hai dato ragione a '+GODS[g].n+'.')}];
+  scene('🏛','Disputa tra gli dei',t+'\nIl Consiglio chiede il tuo parere.',[opt(a,b[0]),opt(b,a[0])]);
+}
+function voice(){
+  const AQ=ALLQ(),act=Object.keys(AQ).filter(g=>S.q[g]===1);
+  if(act.length){const g=pickOne(act);return AQ[g].i+' '+AQ[g].n+': «'+(AQ[g].done()?'Hai fatto. Torna da me.':AQ[g].hint)+'»'}
+  if(!S.f.zeus)return'⚡ Zeus: «Sali sull\'Olimpo, a nord. Ti aspettiamo.»';
+  const free=Object.keys(GODS).filter(g=>!S.q[g]);
+  if(free.length){const g=pickOne(free);return GODS[g].i+' '+GODS[g].n+': «Vieni al mio tempio, ho un compito per te.»'}
+  return'⚡ Zeus: «Il destino è nelle tue mani.»';
+}
+
+/* ---------- MOVIMENTO ---------- */
+function passable(c,r){
+  const t=terr(c,r);
+  if(t==='x')return false;
+  if(has('pegaso')&&(t==='~'||t==='r'))return true;
+  if(t==='~')return has('nave');
+  if(t==='r')return false;
+  return true;
+}
+function path(tc,tr){
+  const start=key(S.c,S.r),prev={[start]:null},q=[[S.c,S.r]];
+  while(q.length){
+    const[c,r]=q.shift();
+    if(c===tc&&r===tr){const out=[];let k=key(c,r);while(k!==start){out.unshift(k.split(',').map(Number));k=prev[k]}return out}
+    if(terr(c,r)==='F'&&!S.f.pass&&!(c===S.c&&r===S.r))continue;
+    for(const n of neigh(c,r)){const k=key(...n);if(k in prev||!passable(...n))continue;
+      if(terr(c,r)==='F'&&!S.f.pass&&n[1]>r)continue;
+      prev[k]=key(c,r);q.push(n)}
+  }
+  return null;
+}
+const WILD={f:[.09,['lupo','ombra']],s:[.12,['strega','ombra']],d:[.13,['scheletro','ombra']],m:[.07,['arpia','scheletro']],c:[.12,['ombra','scheletro']],i:[.12,['ombra','lupo']],a:[.10,['scorpione','scheletro']],l:[.12,['salamandra','ombra']]};
+function walk(){
+  if(!sel||!S.steps||modalOpen())return;
+  const p=path(...sel);if(!p||!p.length)return;
+  for(const[c,r]of p){
+    if(!S.steps)break;
+    S.c=c;S.r=r;S.steps--;reveal();
+    const here=PL[key(c,r)],w=WILD[terr(c,r)];
+    if(!here&&w&&Math.random()<w[0]){S.steps=0;fight(pickOne(w[1]));break}
+  }
+  const here=PL[key(S.c,S.r)];
+  if(sel&&S.c===sel[0]&&S.r===sel[1]){sel=null;if(here&&!modalOpen())here.enter()}
+  follow();refresh();
+}
+function reveal(){S.seen[key(S.c,S.r)]=1;for(const n of neigh(S.c,S.r)){S.seen[key(...n)]=1;for(const m of neigh(...n))S.seen[key(...m)]=1}}
+function roll(){
+  if(modalOpen())return;
+  if(S.steps){S.steps=0;refresh();return}
+  const d=1+rnd(6),bonus=has('sandali')?1:0;S.steps=d+bonus;S.day++;S.hp=Math.min(S.max,S.hp+4);
+  toast('🎲 '+d+(bonus?' +1':'')+' passi'+(S.day%3===0?' · '+voice():''));
+  if(S.day%8===0&&S.f.zeus&&!S.f.fine)dispute();
+  refresh();
+}
+
+/* ---------- GRAFICA ---------- */
+const cv=$('c'),g=cv.getContext('2d');
+let W=0,H=0,R=20,HW=35,camX=0,camY=0;
+const pos=(c,r)=>[HW*(c+.5+(r&1)*.5),r*R*1.5+R+6];
+function clamp(){camX=Math.max(0,Math.min(Math.max(0,HW*(COLS+.5)-W),camX));camY=Math.max(0,Math.min(Math.max(0,(ROWS-1)*R*1.5+2*R+12-H),camY))}
+function center(c=S.c,r=S.r){const[x,y]=pos(c,r);camX=x-W/2;camY=y-H/2;clamp();draw()}
+function follow(){const[x,y]=pos(S.c,S.r);if(x-camX<HW||x-camX>W-HW||y-camY<R*3||y-camY>H-R*3)center()}
+function resize(){
+  const d=devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);
+  HW=Math.min(W/9.5,56);R=HW/Math.sqrt(3);clamp();draw();
+}
+const hexPath=(x,y,s)=>{g.beginPath();for(let i=0;i<6;i++){const a=Math.PI/3*i-Math.PI/2;g[i?'lineTo':'moveTo'](x+Math.cos(a)*s,y+Math.sin(a)*s)}g.closePath()};
+const poly=(p,f)=>{g.fillStyle=f;g.beginPath();p.forEach((q,i)=>i?g.lineTo(...q):g.moveTo(...q));g.closePath();g.fill()};
+function decor(t,c,r,time){
+  if(t==='f')for(const[a,b]of[[-7,2],[6,0],[0,10]]){poly([[a-5,b],[a,b-12],[a+5,b]],'#17573a');g.fillStyle='#6a4428';g.fillRect(a-1,b,2,3)}
+  if(t==='f'){g.fillStyle=`rgba(255,245,150,${.4+.4*Math.sin(time*2+c*3+r)})`;g.fillRect(-9+((c*7+r*3)%17),-9,2,2)}
+  if(t==='m'){poly([[-13,8],[-2,-11],[8,8]],'#b9b6c4');poly([[-2,-11],[8,8],[1,8]],'#6a6678');poly([[-5,-6],[-2,-11],[1,-5]],'#fff')}
+  if(t==='g')for(let i=0;i<5;i++){g.fillStyle=['#ff9ac0','#ffe060','#fff'][i%3];g.beginPath();g.arc(-9+((i*11+c*5)%18),-8+((i*7+r*3)%16),1.7,0,7);g.fill()}
+  if(t==='~'||t==='r'){g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=1;const o=Math.sin(time+c+r)*3;g.beginPath();g.moveTo(-8+o,1);g.quadraticCurveTo(-4+o,-3,o,1);g.quadraticCurveTo(4+o,5,8+o,1);g.stroke()}
+  if(t==='s'){g.fillStyle='#3a4a3a';g.beginPath();g.ellipse(-4,5,7,3,0,0,7);g.ellipse(6,-5,5,2,0,0,7);g.fill()}
+  if(t==='d'&&(c*3+r)%4===0){g.font='9px system-ui';g.fillText('☠',-5,6)}
+  if(t==='c'&&(c*5+r*3)%7===0){poly([[-4,-10],[0,-2],[4,-10]],'#2a2238');poly([[-9,10],[-5,3],[-1,10]],'#2a2238')}
+  if(t==='i'){g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=1;g.beginPath();g.moveTo(-7,-3);g.lineTo(0,3);g.lineTo(6,-4);g.moveTo(0,3);g.lineTo(2,9);g.stroke()}
+  if(t==='k'&&(c+r)%2===0){g.fillStyle='#f2efe0';g.beginPath();g.arc(-3,2,2,0,7);g.arc(4,-3,1.6,0,7);g.fill()}
+  if(t==='a'){g.strokeStyle='rgba(120,80,20,.45)';g.lineWidth=1.2;g.beginPath();g.moveTo(-10,4);g.quadraticCurveTo(-4,-3,2,4);g.quadraticCurveTo(7,9,11,2);g.stroke()}
+  if(t==='l'){g.strokeStyle=`rgba(255,${160+60*Math.sin(time*2+c)|0},40,.8)`;g.lineWidth=1.6;g.beginPath();g.moveTo(-8,-5);g.lineTo(-2,0);g.lineTo(-5,6);g.moveTo(-2,0);g.lineTo(7,3);g.stroke()}
+}
+function drawTemple(){
+  poly([[-13,-4],[0,-13],[13,-4]],'#f4ead0');g.fillStyle='#e8dcb8';g.fillRect(-13,-4,26,3);g.fillRect(-14,10,28,3);
+  g.fillStyle='#fff8e4';for(const x of[-11,-4,3,9])g.fillRect(x,-1,3,11);
+}
+function draw(){
+  if(!S||!W)return;
+  const time=performance.now()/1000,u=R/18;
+  g.fillStyle='#0d0a1c';g.fillRect(0,0,W,H);
+  g.textAlign='center';g.textBaseline='middle';
+  const route=sel&&path(...sel);
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+    const[px,py]=pos(c,r),x=px-camX,y=py-camY;if(y<-R*2||y>H+R*2||x<-HW||x>W+HW)continue;
+    const t=terr(c,r),seen=S.seen[key(c,r)],pl=PL[key(c,r)];
+    hexPath(x,y,R+.4);g.fillStyle=TERR[t][1];g.fill();
+    g.save();g.translate(x,y);g.scale(u,u);g.fillStyle='#ddd';
+    if(pl){if(pl.temple||pl.id==="olimpo")drawTemple();g.font='17px system-ui';g.fillStyle='#fff';g.fillText(pl.i,0,pl.temple||pl.id==='olimpo'?4:0)}
+    else decor(t,c,r,time);
+    g.restore();
+    hexPath(x,y,R-1);g.strokeStyle='rgba(0,0,0,.25)';g.lineWidth=1;g.stroke();
+    if(!seen){hexPath(x,y,R+.4);g.fillStyle=pl&&(pl.temple||pl.id==='olimpo')?'rgba(20,14,44,.35)':'rgba(20,14,44,.82)';g.fill()}
+  }
+  if(route)route.forEach((p,i)=>{const[x,y]=pos(...p);g.fillStyle=i<S.steps?'#ffe05a':'rgba(255,255,255,.5)';g.beginPath();g.arc(x-camX,y-camY+R*.55,3,0,7);g.fill()});
+  const AQ=ALLQ();for(const gd in AQ)if(S.q[gd]===1&&AQ[gd].done()){const[x,y]=pos(...AQ[gd].at);g.font='bold 16px system-ui';g.fillStyle='#ffe05a';g.fillText('❗',x-camX,y-camY-R)}
+  if(sel){const[x,y]=pos(...sel);hexPath(x-camX,y-camY,R-1);g.strokeStyle='#ffe05a';g.lineWidth=3;g.stroke()}
+  const[hx,hy]=pos(S.c,S.r),x=hx-camX,y=hy-camY+Math.sin(time*3)*2;
+  const glow=g.createRadialGradient(x,y,2,x,y,R);glow.addColorStop(0,'rgba(255,250,200,.95)');glow.addColorStop(1,'rgba(255,220,100,0)');
+  g.fillStyle=glow;g.beginPath();g.arc(x,y,R,0,7);g.fill();
+  g.font=R*.85+'px system-ui';g.fillStyle='#fff';g.fillText(S.f.destino==='dio'?'🌟':'🤴',x,y);
+}
+
+/* ---------- PANNELLO ---------- */
+const btn=(a,l,v,off)=>`<button data-a="${a}" data-v="${v??''}" ${off?'disabled':''}>${l}</button>`;
+function viewPlace(){
+  const here=PL[key(S.c,S.r)];let h='';
+  if(sel){
+    const[c,r]=sel,pl=PL[key(c,r)],p=path(c,r),known=S.seen[key(c,r)]||pl&&(pl.temple||pl.id==='olimpo');
+    h+=`<h3>${known?(pl?pl.i+' '+pl.n:TERR[terr(c,r)][0]):'Terra inesplorata'}</h3>`;
+    h+=p?`<p>Distanza: ${p.length} passi.</p><div class="acts">${btn('walk',S.steps?'👣 Cammina':'Lancia prima il dado','',!S.steps)}</div>`
+      :`<p>${lvl(r)!==lvl(S.r)?'È in un altro livello: usa la scala dell\'Erebo (vicino al tempio di Ade) o il baratro sotto l\'Erebo.':terr(c,r)==='x'?'Solida roccia.':terr(c,r)==='~'?'Ti serve una nave.':terr(c,r)==='r'?'Lo Stige si passa solo con Caronte.':'Per ora non puoi arrivarci (nave o traghetto).'}</p>`;
+  }
+  h+=`<h3>Sei qui: ${here?here.i+' '+here.n:TERR[terr(S.c,S.r)][0]}</h3>`;
+  h+=here?`<div class="acts">${btn('enter','Entra')}</div>`:'<p>Tocca un esagono per scegliere la meta, toccalo di nuovo per camminare.</p>';
+  return h;
+}
+function viewQuests(){
+  let h=`<h3>Sigilli ${seals()}/${NEED} · Gesta ${gesta()}/${Object.keys(HEROES).length}</h3>`;
+  if(!S.f.zeus)h+=`<div class="row"><span>⚡ Presentati al Consiglio sull'Olimpo</span>${btn('goto','📍','6,1')}</div>`;
+  if(S.f.benedetto&&!S.f.fine)h+=`<div class="row"><span>⏳ Affronta Crono nel Tartaro</span>${btn('goto','📍','6,21')}</div>`;
+  const order={1:0,undefined:1,2:2};
+  const row=(k,G,god)=>{const q=S.q[k];return `<div class="row"><span><b>${G.i} ${G.n}</b> ${q===2?(god?'🏅':'⭐'):q===1?(G.done()?'❗ da riscuotere':'in corso'):'ha un ordine per te'}<br><small>${q===1&&!G.done()?G.order:(god?'Favore: '+(S.fav[k]||0):'')}</small></span>${btn('goto','📍',G.at.join(','))}</div>`};
+  for(const k of Object.keys(GODS).sort((a,b)=>order[S.q[a]]-order[S.q[b]]))h+=row(k,GODS[k],1);
+  const hs=Object.keys(HEROES).sort((a,b)=>order[S.q[a]]-order[S.q[b]]);
+  h+='<h3>Dei minori</h3>';
+  for(const k of hs)if(HEROES[k].minor)h+=row(k,HEROES[k],0);
+  h+='<h3>Gesta degli eroi</h3>';
+  for(const k of hs)if(!HEROES[k].minor)h+=row(k,HEROES[k],0);
+  return h;
+}
+function viewBag(){
+  const k=Object.keys(S.inv).filter(i=>ITEMS[i]);
+  return`<h3>Spirito · livello ${S.lv}</h3><p>Esperienza ${S.xp}/${S.lv*30} · Coraggio ${S.cor} · Astuzia ${S.sag} · Armonia ${S.arm}</p><h3>Bisaccia</h3>`+
+    (k.map(i=>`<div class="row"><span>${ITEMS[i][0]} <b>${ITEMS[i][1]}</b> ×${S.inv[i]}<br><small>${ITEMS[i][2]}</small></span>${i==='ambrosia'?btn('drink','Bevi','',S.hp>=S.max):i==='otre'?btn('wind','Usa'):''}</div>`).join('')||'<p>Vuota.</p>');
+}
+const viewLog=()=>'<h3>Cronache</h3>'+S.log.map(l=>`<p>${esc(l)}</p>`).join('');
+const viewMenu=()=>`<h3>Salvataggio</h3><p>La partita si salva da sola su questo dispositivo.</p><div class="acts">${btn('export','Crea codice')}${btn('import','Carica codice')}${btn('reset','Nuovo viaggio')}</div><textarea id="code" placeholder="Codice di backup"></textarea><h3>Mondo dei vivi</h3><div class="acts">${btn('back','Torna a Imperium II')}</div>`;
+function viewHelp(){
+  const sec=(t,b,open)=>`<details${open?' open':''}><summary>${t}</summary>${b}</details>`;
+  return `<h3>Guida a Elisum</h3>`+
+  sec('🎯 Obiettivo',`<p>Sei lo spirito dell'Imperatore, morto nel mondo dei vivi. Nell'aldilà devi guadagnarti l'immortalità: raccogli <b>${NEED} sigilli</b> dagli dei, ottieni la benedizione di Zeus sull'Olimpo, scendi nel Tartaro e rimetti in catene <b>Crono</b>. Poi il Consiglio decide il tuo destino.</p><p>Lungo la strada puoi compiere le <b>gesta degli eroi</b>: facoltative, ma danno oggetti, potenziamenti e favore degli dei.</p>`,1)+
+  sec('🎲 Turno e movimento',`<ul><li>Premi <b>Lancia il dado</b>: ottieni da 1 a 6 passi (+1 con i Sandali alati). Ogni lancio fa passare un'alba e ti restituisce 4 di Luce.</li><li>Tocca un esagono per scegliere la meta: compare il percorso. Toccalo di nuovo (o premi <b>Cammina</b>) per muoverti, fin dove arrivano i passi.</li><li>Se arrivi su un luogo speciale, si apre da solo. Se ci sei già sopra, toccalo o premi <b>Entra</b>.</li><li>Puoi spostare la mappa trascinandola; il tasto ◎ ti riporta su di te. Le zone in ombra sono inesplorate.</li><li><b>Termina il turno</b> scarta i passi rimasti.</li></ul>`)+
+  sec('🗺 Terreni e pericoli',`<ul><li><b>Foreste, paludi, monti, deserto, lande di fuoco, terre dei morti, caverne, ghiaccio:</b> a ogni passo puoi incontrare un nemico (spiriti, scheletri, arpie, lupi, streghe, scorpioni, salamandre).</li><li><b>Mare:</b> serve la nave dei Feaci (la dà Poseidone).</li><li><b>Fiume Stige:</b> si passa solo dal traghetto di Caronte, che chiede 10 oboli. Con Pegaso invece voli sopra.</li><li>Prati e giardini sono sicuri.</li></ul>`)+
+  sec('⚔ Combattimento',`<p>A turni. Scegli come attaccare:</p><ul><li><b>Coraggio:</b> colpo diretto.</li><li><b>Astuzia:</b> colpisce meglio chi è debole di mente.</li><li><b>Armonia:</b> può incantare il nemico e fargli saltare il turno.</li></ul><p>Il danno è la tua statistica più un dado. Quasi ogni nemico ha un <b>punto debole</b> (Caos no; quello di Crono lo rivela Cassandra): colpirlo con la statistica giusta fa +60% di danni. Puoi bere l'Ambrosia per tornare a piena Luce, o fuggire.</p><p>Se la tua Luce arriva a zero, ti ricomponi ai Campi Elisi con metà degli oboli.</p>`)+
+  sec('✨ Risorse e crescita',`<ul><li><b>Luce:</b> i tuoi punti vita. Si ripristina ai Campi Elisi, alle fonti, alle cascate, bevendo ambrosia o offrendo agli dei.</li><li><b>Oboli:</b> la moneta dei morti. Servono per offerte, ambrosia, Caronte, Ecate e altri.</li><li><b>Coraggio, Astuzia, Armonia:</b> le tre statistiche. Salgono coi livelli, le missioni e le fonti magiche.</li><li><b>Esperienza:</b> vincere battaglie e completare missioni fa salire il livello: statistiche +1 e Luce al massimo.</li></ul>`)+
+  sec('🏛 Gli dei e i sigilli',`<p>Ogni dio ha un tempio e un ordine. Accettalo, portalo a termine e torna al tempio per ricevere il <b>sigillo</b> e il premio. Da lì in poi puoi anche fare offerte per guadagnare favore.</p><p>Per sbloccare l'Olimpo e il Tartaro servono ${NEED} sigilli su 12. Gli dei hanno memoria: le tue scelte nelle dispute del Consiglio o nel giudizio della mela d'oro cambiano il loro favore.</p><p>Nel menu <b>Missioni</b> trovi gli ordini in corso, con il tasto 📍 per centrare la mappa sul luogo.</p>`)+
+  sec('⭐ Le gesta degli eroi',`<p>Eroi e personaggi leggendari (Eracle, Giasone, Ettore, Bellerofonte, Edipo, Perseo, Nausicaa, Dedalo, Atalanta, Pentesilea, Mida, Psiche, Penelope, Teseo, nell'Erebo Persefone e Piritoo, e nell'Abisso Briareo e Nyx) ti affidano imprese. Non danno sigilli, ma ricompense uniche: oggetti rari, statistiche e persino Pegaso. Quante più ne compi, più il Consiglio ti stima alla fine.</p>`)+
+  sec('👑 Mostri maggiori',`<p>Nell'estremo oriente e sul fondo dell'aldilà vivono mostri facoltativi: <b>Atlante</b> (il Titano che regge il cielo, a nord-est), <b>Scilla</b> (nello stretto, sul mare) e il gigante <b>Alcioneo</b> (nei Campi di Flegra, a sud). Sconfiggerli tutti e tre ti fa ottenere la Corona del campione: Coraggio, Astuzia e Armonia +3.</p>`)+
+  sec('🕳 L\'Erebo',`<p>Vicino al tempio di Ade, sulle Terre dei morti, una <b>scala</b> scende nel regno sotterraneo: una mappa a parte, di grotte, laghi di fuoco e prati di asfodeli. Qui trovi il Tribunale dei morti (che giudica la tua vita), la Fonte del Lete (cancella i rancori degli dei), Ipno, i palazzi di Persefone, le Erinni e il mostro <b>Tifone</b>, il più forte dell'aldilà. Per risalire usa la scala vicino all'ingresso. I luoghi sotterranei non si raggiungono a piedi dalla superficie: il tasto 📍 ti indica dove sono.</p>`)+
+  sec('🌌 L\'Abisso del Tartaro',`<p>Sotto l'Erebo, il <b>Baratro</b> (a sud del Tribunale) porta al vero Tartaro: si apre solo dopo la benedizione di Zeus. Qui trovi i Titani incatenati <b>Iperione, Ceo e Giapeto</b>, le prove del Flegetonte, Briareo dalle cento mani, la dea Nyx e infine <b>Caos</b>, il boss finale. Incatenati tutti e tre i Titani ottieni +4 a ogni statistica e si risveglia la voragine.</p>`)+
+  sec('🐐 Dei minori',`<p>Pan, Estia, Nike e Nemesi hanno piccoli templi con missioni semplici ma diverse: ritrovare capre, riaccendere un focolare, vincere battaglie, fare pace con gli dei. Danno favore e ricompense. In più, la <b>Ruota di Tiche</b> ti fa tentare la sorte una volta per alba.</p>`)+
+  sec('🎒 Oggetti',`<p>Nello <b>Spirito</b> vedi statistiche e bisaccia. Molti oggetti servono per una missione precisa: il nome e la descrizione dicono a chi riportarli o dove usarli. L'ambrosia e l'otre dei venti si usano con un tasto.</p>`)+
+  sec('📍 Luoghi da scoprire',`<ul><li><b>Fontane e cascate:</b> ristorano e a volte danno bonus.</li><li><b>Fate, Ecate, fucina dei Ciclopi:</b> scambi e potenziamenti.</li><li><b>Sfinge, Calipso, Labirinto, Cerbero:</b> prove con scelte e indovinelli: non sempre vince la forza.</li><li><b>Eolo, Sisifo, Pandora, Narciso, Tantalo, Calliope:</b> incontri particolari, alcuni ripetibili.</li><li>Ascolta le <b>voci degli dei</b> che compaiono dopo il lancio del dado: ti dicono dove andare.</li></ul>`)+
+  sec('🏁 Il finale',`<p>Sconfitto Crono, il Consiglio ti chiede cosa vuoi diventare: <b>un dio minore</b> (serve abbastanza favore e gesta), <b>un eroe dei Campi Elisi</b>, oppure <b>rinascere</b> e ricominciare Imperium II da capo. Dopo il finale puoi continuare a esplorare.</p>`)+
+  sec('💾 Salvataggio',`<p>La partita si salva da sola nel browser. Dal <b>Menu</b> puoi creare un codice di backup, caricarlo su un altro dispositivo, ricominciare da capo o tornare al mondo dei vivi.</p>`)+
+  sec('💡 Consigli',`<ul><li>Parla subito con Ermes (a sud dell'Olimpo): è il più semplice.</li><li>Tieni sempre un'ambrosia per i boss.</li><li>Leggi i suggerimenti: ogni dio dice cosa ti serve (un oggetto, una nave, un'astuzia).</li><li>Se un nemico è duro, cerca il suo punto debole o torna dopo un livello in più.</li><li>Cassandra, nel deserto, conosce il punto debole di Crono.</li></ul>`);
+}
+
+const TABS={luogo:['Luogo',viewPlace],missioni:['Missioni',viewQuests],spirito:['Spirito',viewBag],cronache:['Cronache',viewLog],menu:['Menu',viewMenu],aiuto:['?',viewHelp]};
+function drawTop(){
+  const it=[['✨ Luce',S.hp+'/'+S.max],['🪙 Oboli',S.ob],['👣 Passi',S.steps],['🌅 Alba',S.day]];
+  $('top').innerHTML=it.map(i=>`<div class="res"><small>${i[0]}</small>${i[1]}</div>`).join('');
+  $('roll').textContent=S.steps?'Termina il turno ('+S.steps+' passi rimasti)':'🎲 Lancia il dado';
+}
+function drawPanel(){
+  $('tabs').innerHTML=Object.keys(TABS).map(t=>`<button data-t="${t}" class="${t===tab?'on':''}">${TABS[t][0]}</button>`).join('');
+  $('body').innerHTML=TABS[tab][1]();
+}
+function refresh(){save();drawTop();drawPanel();draw()}
+const ACT={
+  walk,
+  enter(){const p=PL[key(S.c,S.r)];if(p)p.enter()},
+  goto(v){const[c,r]=v.split(',').map(Number);sel=[c,r];tab='luogo';center(c,r)},
+  drink(){if(has('ambrosia')){use('ambrosia');S.hp=S.max}},
+  wind(){if(has('otre')){use('otre');S.steps+=8;toast('Il vento ti spinge: +8 passi.')}},
+  export(){$('code').value=btoa(unescape(encodeURIComponent(JSON.stringify(S))));$('code').select();toast('Copia il codice e conservalo.')},
+  import(){try{const s=JSON.parse(decodeURIComponent(escape(atob($('code').value.trim()))));if(!valid(s))throw 0;S=s;sel=null;center();toast('Viaggio caricato.')}catch(e){toast('Codice non valido.')}},
+  reset(){scene('🌫','Nuovo viaggio','Cancellare tutto il viaggio nell\'aldilà?',[['Sì, ricomincia',()=>{newGame();sel=null;center()}],['Annulla']])},
+  back(){location.href=IMPERIUM}
+};
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b){tab=b.dataset.t;drawPanel();$('body').scrollTop=0}};
+$('body').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const a=b.dataset.a;ACT[a](b.dataset.v);if(a!=='export')refresh()};
+$('roll').onclick=roll;$('home').onclick=()=>center();
+let drag=null;
+cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,cx:camX,cy:camY,moved:false};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>8)drag.moved=true;if(drag.moved){camX=drag.cx-dx;camY=drag.cy-dy;clamp();draw()}});
+cv.addEventListener('pointercancel',()=>drag=null);
+cv.addEventListener('pointerup',e=>{
+  if(drag&&!drag.moved){
+    const q=cv.getBoundingClientRect(),x=e.clientX-q.left+camX,y=e.clientY-q.top+camY;
+    let best=null,bd=R;
+    for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const p=pos(c,r),d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;best=[c,r]}}
+    if(best){
+      if(best[0]===S.c&&best[1]===S.r){sel=null;ACT.enter()}
+      else if(sel&&sel[0]===best[0]&&sel[1]===best[1]&&S.steps)walk();
+      else sel=best;
+      tab='luogo';refresh();
+    }
+  }
+  drag=null;
+});
+cv.addEventListener('wheel',e=>{e.preventDefault();camX+=e.deltaX;camY+=e.deltaY;clamp();draw()},{passive:false});
+addEventListener('resize',resize);
+setInterval(()=>{if(!document.hidden&&!modalOpen()&&!drag)draw()},120);
+
+/* ---------- AVVIO ---------- */
+let resumed=false;
+try{const s=JSON.parse(localStorage.getItem(SAVE));if(valid(s)){S=s;resumed=true}}catch(e){}
+if(!resumed)newGame();
+drawTop();drawPanel();resize();center();refresh();
+if(!resumed)scene('🕊','Elisum',(S.legacy?'Imperatore, hai regnato '+S.legacy.reign+' giorni. ':'Imperatore, la tua vita è finita. ')+'Apri gli occhi: non c\'è buio, ma un prato senza fine.\n\nUna voce tuona dall\'alto: «Sali sull\'Olimpo. Il Consiglio degli dei ti attende.»',[['Mi alzo']]);
+else toast('Bentornato, spirito. Alba '+S.day+'.');
+</script>
+</body>
+</html>
