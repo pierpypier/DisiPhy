@@ -6,41 +6,41 @@
 <title>Imperium II · Medioevo</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%;overflow:hidden;background:#1b100c;color:#fbf1e0;font:13px system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+html,body{height:100%;overflow:hidden;background:#0f1a14;color:#f0f4e8;font:13px system-ui,sans-serif;user-select:none;-webkit-user-select:none}
 #app{display:flex;flex-direction:column;height:100%;height:100dvh;max-width:560px;margin:0 auto;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
-#top{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:4px;background:#2a1a14}
-.res{background:#3a2418;border-radius:7px;padding:3px 5px;white-space:nowrap;font-weight:700}
-.res small{display:block;font-weight:400;color:#c8a888;font-size:10px}
+#top{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:4px;background:#16261d}
+.res{background:#213528;border-radius:7px;padding:3px 5px;white-space:nowrap;font-weight:700}
+.res small{display:block;font-weight:400;color:#a8c8a8;font-size:10px}
 .pos{color:#7ee08a}.neg{color:#ff7a7a}
 #mapw{flex:1;min-height:0;position:relative}
 canvas{display:block;width:100%;height:100%;touch-action:pinch-zoom}
 #nav{position:absolute;right:6px;top:6px;display:flex;flex-direction:column;gap:5px}
-#toast{position:absolute;left:8px;right:56px;top:6px;background:rgba(8,16,30,.9);border:1px solid #e0b040;border-radius:8px;padding:6px 9px;display:none;pointer-events:none}
-button{font:600 13px system-ui,sans-serif;color:#fbf1e0;background:#5a3420;border:1px solid #8a5a34;border-radius:9px;padding:8px 10px;min-height:36px}
+#toast{position:absolute;left:8px;right:56px;top:6px;background:rgba(8,16,30,.9);border:1px solid #d8b848;border-radius:8px;padding:6px 9px;display:none;pointer-events:none}
+button{font:600 13px system-ui,sans-serif;color:#f0f4e8;background:#34523a;border:1px solid #5e8a62;border-radius:9px;padding:8px 10px;min-height:36px}
 button:disabled{opacity:.4}
-button.on{background:#e0b040;color:#1a0c04}
+button.on{background:#d8b848;color:#1a1400}
 #nav button{width:42px;height:42px;padding:0;font-size:19px;background:rgba(24,39,64,.92)}
-#panel{height:34%;min-height:190px;display:flex;flex-direction:column;background:#2a1a14;border-top:2px solid #7a4a28}
+#panel{height:34%;min-height:190px;display:flex;flex-direction:column;background:#16261d;border-top:2px solid #4a7450}
 #tabs{display:flex;gap:3px;padding:4px}
 #tabs button{flex:1;padding:5px 0;font-size:11.5px;min-width:0}
 .sel{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}.sel button{flex:1;padding:5px 4px;font-size:12px}
 #body{flex:1;overflow-y:auto;padding:2px 8px 130px;min-height:0;touch-action:pan-y pinch-zoom}
 #end{margin:4px;background:#d89a20;border-color:#ffd060;color:#1a1000;font-size:15px}
-.row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid #4a2f20}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid #2c4634}
 .row span{flex:1 1 130px}
 .acts{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
 h3{font-size:14px;margin:4px 0;color:#ffd878}
-p{color:#e0c8a8;margin:3px 0;line-height:1.35}
-textarea{width:100%;height:54px;margin-top:6px;background:#1b100c;color:#cfe;border:1px solid #8a5a34;border-radius:8px;font-size:11px;user-select:text;-webkit-user-select:text}
+p{color:#c8e0c4;margin:3px 0;line-height:1.35}
+textarea{width:100%;height:54px;margin-top:6px;background:#0f1a14;color:#cfe;border:1px solid #5e8a62;border-radius:8px;font-size:11px;user-select:text;-webkit-user-select:text}
 #toast{z-index:9}
-#war{position:absolute;inset:0;background:#1f1310;z-index:5;display:none;flex-direction:column;overflow-y:auto;padding:4px 8px}
+#war{position:absolute;inset:0;background:#101e18;z-index:5;display:none;flex-direction:column;overflow-y:auto;padding:4px 8px}
 #wc{width:100%;flex:none}
 #app{position:relative}
-#tavolo{position:absolute;inset:0;background:#1f1310;z-index:6;display:none;overflow-y:auto;padding:8px}
-.gov{display:flex;gap:8px;align-items:center;background:#3a2418;border:1px solid #8a5a34;border-radius:10px;padding:8px;margin:6px 0}.gov>span{font-size:34px}
-footer{text-align:center;font-size:10px;color:#a88868;margin-top:18px;letter-spacing:1px}
+#tavolo{position:absolute;inset:0;background:#101e18;z-index:6;display:none;overflow-y:auto;padding:8px}
+.gov{display:flex;gap:8px;align-items:center;background:#213528;border:1px solid #5e8a62;border-radius:10px;padding:8px;margin:6px 0}.gov>span{font-size:34px}
+footer{text-align:center;font-size:10px;color:#789878;margin-top:18px;letter-spacing:1px}
 #score,#askbox{position:fixed;inset:0;z-index:20;background:rgba(4,10,20,.88);display:none;align-items:center;justify-content:center;text-align:center;padding:16px}
-#score>div,#askbox>div{background:#3a2418;border:2px solid #ffd060;border-radius:14px;padding:18px;max-width:340px;width:100%}
+#score>div,#askbox>div{background:#213528;border:2px solid #ffd060;border-radius:14px;padding:18px;max-width:340px;width:100%}
 #askbox{z-index:25}#askbox h2{color:#ffd878;font-size:19px}#score h2{color:#ffd878;font-size:19px}#score .big{font-size:38px;font-weight:800;color:#fff}#score button{margin-top:12px}
 </style>
 </head>
@@ -50,7 +50,7 @@ footer{text-align:center;font-size:10px;color:#a88868;margin-top:18px;letter-spa
   <div id="mapw">
     <div id="toast"></div>
     <canvas id="c"></canvas>
-    <div id="nav"><button id="up" title="Su">▲</button><button id="home" title="Roma">⌂</button><button id="dn" title="Giù">▼</button><button id="lf" title="Sinistra">◀</button><button id="rt" title="Destra">▶</button></div>
+    <div id="nav"><button id="up" title="Su">▲</button><button id="home" title="Aquisgrana">⌂</button><button id="dn" title="Giù">▼</button><button id="lf" title="Sinistra">◀</button><button id="rt" title="Destra">▶</button></div>
   </div>
   <div id="tavolo"></div>
   <div id="war"><div id="wh"></div><canvas id="wc"></canvas><div id="wf"></div></div>
@@ -62,31 +62,31 @@ footer{text-align:center;font-size:10px;color:#a88868;margin-top:18px;letter-spa
 </div>
 <script>
 'use strict';
-const COLS=24,ROWS=150,SAVE='imperium2roma_save_v1',HOME={c:5,r:140};
+const COLS=24,ROWS=150,SAVE='imperium2medio_save_v1',HOME={c:5,r:140};
 const $=id=>document.getElementById(id);
 
 /* ---------- DATI ---------- */
 const B={
- muni:{n:'Foro',jobs:4,d:'Sede del governo. 4 funzionari, 4 denari ciascuno.'},
- casa:{n:'Insula',jobs:0,cost:{m:100,w:30},d:'Alloggi per 12 abitanti.'},
- fatt:{n:'Villa rustica',jobs:6,cost:{m:150,w:30},d:'6 viveri per lavoratore (9 su terra fertile).'},
- alle:{n:'Pascolo',jobs:4,cost:{m:180,w:40},d:'5 viveri e 2 denari per lavoratore.'},
- segh:{n:'Taglialegna',jobs:5,cost:{m:150},d:'3 legname per lavoratore. Solo su foresta.'},
+ muni:{n:'Castello',jobs:4,d:'Sede del governo. 4 funzionari, 4 fiorini ciascuno.'},
+ casa:{n:'Casa a graticcio',jobs:0,cost:{m:100,w:30},d:'Alloggi per 12 abitanti.'},
+ fatt:{n:'Podere',jobs:6,cost:{m:150,w:30},d:'6 derrate per lavoratore (9 su terra fertile).'},
+ alle:{n:'Ovile',jobs:4,cost:{m:180,w:40},d:'5 derrate e 2 fiorini per lavoratore.'},
+ segh:{n:'Segheria',jobs:5,cost:{m:150},d:'3 legname per lavoratore. Solo su foresta.'},
  mini:{n:'Miniera',jobs:5,cost:{m:250,w:50},d:'2 ferro per lavoratore. Solo su giacimento.'},
- fabb:{n:'Officina',jobs:8,cost:{m:350,w:60,f:30},d:'Ogni lavoratore trasforma 1 legname + 1 ferro in 2 merci.'},
- merc:{n:'Mercato',jobs:5,cost:{m:250,w:50},d:'Ogni addetto rende 2 denari e vende fino a 3 merci a 10.'},
- scuo:{n:'Ludus',jobs:3,cost:{m:300,w:50,f:10},d:'+5% produzione se al completo (massimo +20%).'},
- ospe:{n:'Tempio di Esculapio',jobs:4,cost:{m:400,w:60,f:20},d:'Più nascite se ha personale (contano fino a 3).'},
- pesc:{n:'Pontile da pesca',jobs:4,cost:{m:150,w:60},d:'8 viveri per pescatore. Solo accanto al fiume.'},
- porto:{n:'Porto fluviale',jobs:5,cost:{m:400,w:120,f:30},d:'6 denari per addetto. Solo accanto al fiume.'},
- campo:{n:'Palestra',jobs:0,cost:{m:200,w:40},d:'+4 buonumore (massimo 5 palestre).'},
- stad:{n:'Anfiteatro',jobs:4,cost:{m:2000,w:300,f:200,g:50},d:'+15 buonumore se ha personale (massimo 3).'},
- case:{n:'Accampamento',jobs:0,cost:{m:300,w:50,f:30},d:'Permette di arruolare 20 soldati.'}
+ fabb:{n:'Fucina',jobs:8,cost:{m:350,w:60,f:30},d:'Ogni lavoratore trasforma 1 legname + 1 ferro in 2 merci.'},
+ merc:{n:'Mercato',jobs:5,cost:{m:250,w:50},d:'Ogni addetto rende 2 fiorini e vende fino a 3 merci a 10.'},
+ scuo:{n:'Monastero',jobs:3,cost:{m:300,w:50,f:10},d:'+5% produzione se al completo (massimo +20%).'},
+ ospe:{n:'Ospizio',jobs:4,cost:{m:400,w:60,f:20},d:'Più nascite se ha personale (contano fino a 3).'},
+ pesc:{n:'Pontile da pesca',jobs:4,cost:{m:150,w:60},d:'8 derrate per pescatore. Solo accanto al fiume.'},
+ porto:{n:'Porto fluviale',jobs:5,cost:{m:400,w:120,f:30},d:'6 fiorini per addetto. Solo accanto al fiume.'},
+ campo:{n:'Campo di giostra',jobs:0,cost:{m:200,w:40},d:'+4 buonumore (massimo 5 campi).'},
+ stad:{n:'Cattedrale',jobs:4,cost:{m:2000,w:300,f:200,g:50},d:'+15 buonumore se ha personale (massimo 3).'},
+ case:{n:'Fortilizio',jobs:0,cost:{m:300,w:50,f:30},d:'Permette di arruolare 20 soldati.'}
 };
-const RES={m:'denari',c:'viveri',w:'legname',f:'ferro',g:'merci'};
+const RES={m:'fiorini',c:'derrate',w:'legname',f:'ferro',g:'merci'};
 const TERR={p:'Pianura',t:'Terra fertile',w:'Foresta',h:'Montagna',o:'Giacimento di ferro',a:'Acqua'};
-const RIVALS=[{n:'Populonia',c:6,r:104,col:'#e0564a'},{n:'Alexandria',c:4,r:62,col:'#b06ae0'},{n:'Londinium',c:6,r:16,col:'#e8a030'},{n:'Ostia',c:3,r:122,col:'#3ac0b0'},{n:'Alesia',c:8,r:84,col:'#c08a50'},{n:'Cartago',c:5,r:40,col:'#f4ecd8'},
- {n:'Toletum',c:18,r:134,col:'#d05080'},{n:'Mediolanum',c:17,r:112,col:'#40b868'},{n:'Massilia',c:20,r:76,col:'#4878e0'},{n:'Antiochia',c:16,r:50,col:'#d8c030'},{n:'Lugdunum',c:19,r:20,col:'#909aa8'}];
+const RIVALS=[{n:'Goslar',c:6,r:104,col:'#e0564a'},{n:'Venezia',c:4,r:62,col:'#b06ae0'},{n:'Novgorod',c:6,r:16,col:'#e8a030'},{n:'Amalfi',c:3,r:122,col:'#3ac0b0'},{n:'Carcassonne',c:8,r:84,col:'#c08a50'},{n:'Costantinopoli',c:5,r:40,col:'#f4ecd8'},
+ {n:'Toledo',c:18,r:134,col:'#d05080'},{n:'Milano',c:17,r:112,col:'#40b868'},{n:'Bruges',c:20,r:76,col:'#4878e0'},{n:'Granada',c:16,r:50,col:'#d8c030'},{n:'Riga',c:19,r:20,col:'#909aa8'}];
 
 /* ---------- MAPPA ---------- */
 const key=(c,r)=>c+','+r;
@@ -122,19 +122,19 @@ function genMap(seed){
 
 
 /* ---------- COMMERCIO E RIVALI (fase 2) ---------- */
-const GOODS={c:{n:'Viveri',p:3,t:300},w:{n:'Legname',p:5,t:200},f:{n:'Ferro',p:9,t:150},g:{n:'Merci',p:15,t:100}};
+const GOODS={c:{n:'Derrate',p:3,t:300},w:{n:'Legname',p:5,t:200},f:{n:'Ferro',p:9,t:150},g:{n:'Merci',p:15,t:100}};
 /* prod: variazione giornaliera delle scorte (negativa = la città consuma e paga bene) */
 const TRAIT=[
  {days:2,prod:{c:-9,w:0,f:9,g:-3},d:'Città mineraria: ricca di ferro, ha fame.'},
- {days:3,prod:{c:11,w:-6,f:-5,g:3},d:'Granaio d\'Egitto: tanti viveri, cerca legname e ferro.'},
+ {days:3,prod:{c:11,w:-6,f:-5,g:3},d:'Repubblica marinara: tante derrate, cerca legname e ferro.'},
  {days:4,prod:{c:-5,w:10,f:0,g:-6},d:'Città del nord: molto legname, vuole merci.'},
  {days:1,prod:{c:4,w:3,f:-4,g:-2},d:'Porto costiero: vicino e pacifico, cerca ferro.'},
- {days:3,prod:{c:-4,w:5,f:6,g:-4},d:'Fortezza di montagna: ferro e legname, pochi viveri.'},
- {days:5,prod:{c:8,w:-3,f:-3,g:5},d:'Grande capitale lontana: ricca di viveri e merci, paga bene.'},
- {days:3,prod:{c:-5,w:-3,f:7,g:2},d:'Borgo fortificato: molto ferro, cerca viveri.'},
- {days:3,prod:{c:9,w:4,f:-5,g:-4},d:'Valle fertile: viveri e legname, cerca ferro e merci.'},
+ {days:3,prod:{c:-4,w:5,f:6,g:-4},d:'Città fortezza: ferro e legname, poche derrate.'},
+ {days:5,prod:{c:8,w:-3,f:-3,g:5},d:'Grande capitale lontana: ricca di derrate e merci, paga bene.'},
+ {days:3,prod:{c:-5,w:-3,f:7,g:2},d:'Borgo fortificato: molto ferro, cerca derrate.'},
+ {days:3,prod:{c:9,w:4,f:-5,g:-4},d:'Valle fertile: derrate e legname, cerca ferro e merci.'},
  {days:4,prod:{c:3,w:-6,f:-3,g:7},d:'Città di mercanti: ricca di merci, cerca legname.'},
- {days:5,prod:{c:6,w:-4,f:5,g:-5},d:'Città del sole: viveri e ferro, vuole merci.'},
+ {days:5,prod:{c:6,w:-4,f:5,g:-5},d:'Città del sole: derrate e ferro, vuole merci.'},
  {days:5,prod:{c:-6,w:10,f:-3,g:-3},d:'Città dei boschi: tanto legname, ha fame.'}];
 const newRivals=()=>[[60,2500,12,{c:90,w:200,f:340,g:60}],[75,3500,8,{c:520,w:70,f:50,g:140}],[55,4000,18,{c:150,w:400,f:150,g:20}],[40,1500,6,{c:200,w:150,f:60,g:80}],[70,3000,14,{c:60,w:200,f:250,g:40}],[90,4500,16,{c:400,w:80,f:90,g:200}],[70,3000,16,{c:60,w:90,f:320,g:100}],[65,2800,12,{c:450,w:300,f:60,g:30}],[80,4500,15,{c:250,w:60,f:70,g:230}],[85,4000,18,{c:350,w:70,f:300,g:30}],[60,2500,14,{c:50,w:420,f:80,g:40}]]
   .map(x=>({pop:x[0],m:x[1],sol:x[2],rel:50,st:x[3]}));
@@ -157,7 +157,7 @@ function tradeCheck(){
   if(idle()<sellersFor(T.q))return'Servono '+sellersFor(T.q)+' cittadini liberi.';
   if(homeSol()<T.guards)return'Non hai abbastanza soldati per la scorta.';
   if(T.mode==='sell'){if(S[T.res]<T.q)return'Merce insufficiente in magazzino.';if(rv.m<sellVal(T.to,T.res,T.q))return'La città non ha abbastanza denaro.'}
-  else{if(rv.st[T.res]<T.q)return'La città non ha scorte sufficienti.';if(S.m<buyVal(T.to,T.res,T.q))return'Denari insufficienti.'}
+  else{if(rv.st[T.res]<T.q)return'La città non ha scorte sufficienti.';if(S.m<buyVal(T.to,T.res,T.q))return'Fiorini insufficienti.'}
   return'';
 }
 function sendCaravan(){
@@ -186,7 +186,7 @@ function caravansTurn(){
       if(v.mode==='sell'){v.money=Math.min(v.money,Math.floor(rv.m));rv.m-=v.money;rv.st[v.res]+=v.q}
       v.back=true;v.left=TRAIT[v.to].days;
     }else{
-      if(v.mode==='sell'){S.m+=v.money;log('Rientrata da '+name+': +'+v.money+' denari.')}
+      if(v.mode==='sell'){S.m+=v.money;log('Rientrata da '+name+': +'+v.money+' fiorini.')}
       else{S[v.res]+=v.q;log('Rientrata da '+name+': +'+v.q+' '+RES[v.res]+'.')}
       rv.rel=Math.min(100,rv.rel+4);v.done=true;
     }
@@ -222,25 +222,27 @@ function viewTrade(){
   const opts=(k,list)=>`<div class="sel">${list.map(([v,l])=>`<button data-a="set" data-v="${k}:${v}" class="${String(T[k])===String(v)?'on':''}">${l}</button>`).join('')}</div>`;
   let h='<h3>Commercio</h3>';
   const o=S.offer;
-  if(o)h+=`<p>⭐ <b>Richiesta di ${RIVALS[o.to].n}</b>: ${o.q} ${RES[o.res]} per ${o.money} denari (scade tra ${o.until-S.turn} g.).</p><div class="acts">${btn('offer','Accetta e invia','',S[o.res]<o.q||idle()<2||S.car.length>=3||!count('merc')||!!(S.war&&S.war.i===o.to))}</div>`;
+  if(o)h+=`<p>⭐ <b>Richiesta di ${RIVALS[o.to].n}</b>: ${o.q} ${RES[o.res]} per ${o.money} fiorini (scade tra ${o.until-S.turn} g.).</p><div class="acts">${btn('offer','Accetta e invia','',S[o.res]<o.q||idle()<2||S.car.length>=3||!count('merc')||!!(S.war&&S.war.i===o.to))}</div>`;
   h+=opts('to',RIVALS.map((p,i)=>[i,p.n]));
   h+=`<p>${TRAIT[T.to].d}<br>Rapporti: <b>${mood(rv.rel)}</b> (${rv.rel}/100) · Viaggio: ${days} giorni andata, ${days} ritorno<br>Abitanti ${rv.pop} · Soldati ${rv.sol}</p>`;
   h+=opts('mode',[['sell','Vendi'],['buy','Compra']]);
   h+=opts('res',Object.keys(GOODS).map(p=>[p,`${GOODS[p].n}<br><small>${(T.mode==='sell'?sellVal(T.to,p,40):buyVal(T.to,p,40))} /40</small>`]));
   h+=opts('q',[20,40,60,100].map(n=>[n,n+' unità']));
   h+=opts('guards',[0,3,6,10].map(n=>[n,n?'Scorta '+n:'No scorta']));
-  h+=`<p>${T.mode==='sell'?'Incasso previsto':'Costo'}: <b>${T.mode==='sell'?sellVal(T.to,T.res,T.q):buyVal(T.to,T.res,T.q)} denari</b> · Venditori: ${sellersFor(T.q)} · Rischio assalto: ${Math.round(risk(days,T.guards)*100)}% al giorno</p>`;
+  h+=`<p>${T.mode==='sell'?'Incasso previsto':'Costo'}: <b>${T.mode==='sell'?sellVal(T.to,T.res,T.q):buyVal(T.to,T.res,T.q)} fiorini</b> · Venditori: ${sellersFor(T.q)} · Rischio assalto: ${Math.round(risk(days,T.guards)*100)}% al giorno</p>`;
   if(err)h+=`<p class="neg">${err}</p>`;
-  h+=`<div class="acts">${btn('send','Invia carovana','',!!err)}${btn('gift','Dono (150 denari)','',S.m<150||rv.rel>=100)}</div>`;
+  h+=`<div class="acts">${btn('send','Invia carovana','',!!err)}${btn('gift','Dono (150 fiorini)','',S.m<150||rv.rel>=100)}</div>`;
   if(S.car.length)h+='<h3>In viaggio</h3>'+S.car.map(v=>`<p>🚚 ${RIVALS[v.to].n}: ${v.mode==='sell'?'vende':'compra'} ${v.q} ${RES[v.res]}, ${v.back?'ritorno':'andata'}, ancora ${v.left} g.</p>`).join('');
   return h;
 }
-function camel(x,y,col,flip){
+function cart(x,y,col,flip){
   g.save();g.translate(x,y);if(flip)g.scale(-1,1);
-  for(const a of[-6,-3,2,5])box(a,1,1.8,7,'#8a6238');
-  oval(0,0,8,3.6,'#b88a50');oval(-3,-4.2,2.3,3,'#a87a42');oval(2.2,-4,2.3,2.8,'#a87a42');
-  poly([[5,-1],[8,-8],[10.5,-7.5],[8,1]],'#b88a50');oval(11,-7.6,2.7,1.6,'#b88a50');box(12,-8.4,.9,.9,'#222');
-  box(-5,-5.6,9,2.4,col);box(-4,-7.6,7,2.2,'#eadcb0');
+  for(const a of[8,10.5,15,17.5])box(a,1,1.6,7,'#4a3020');
+  oval(13,0,5.5,3.4,'#7a5030');poly([[16,-1],[18,-7],[20.5,-6],[18.5,1]],'#7a5030');oval(20.5,-6.5,2.4,1.6,'#7a5030');box(21,-7.2,.8,.8,'#111');
+  box(-9,-1,17,5,'#8a5a30');
+  g.fillStyle='#eadcb0';g.beginPath();g.ellipse(0,-1,8,5.5,0,Math.PI,0);g.fill();
+  box(-8,-3.4,16,1.4,col);
+  oval(-6,5,3,3,'#3a2a1a');oval(4,5,3,3,'#3a2a1a');box(7.5,2,6,.8,'#5a3a20');
   g.restore();
 }
 function drawCaravans(){
@@ -252,7 +254,7 @@ function drawCaravans(){
     const right=(b[0]-a[0]>=0)!==v.back,s=right?1:-1;
     g.save();g.translate(x,y);g.scale(R/14,R/14);
     oval(1,9,16,2.8,'rgba(0,0,0,.3)');
-    camel(-9*s,0,p.col,!right);camel(7*s,2,p.col,!right);person(0,11,'#e8dcc0');
+    cart(-6.5*s,0,p.col,!right);person(-12*s,11,'#8a6a4a');
     g.restore();
   });
 }
@@ -265,7 +267,7 @@ function newGame(){
   for(const [dc,dr,t] of START){const k=key(HOME.c+dc,HOME.r+dr);S.own[k]=1;S.b[k]={t,w:0}}
   for(const k in S.b)for(const n of neigh(...k.split(',').map(Number)))if(!rivalAt(...n)&&map[key(...n)]!=='a')S.own[key(...n)]=1;
   S.deleg=[];autoAssign();initLand();
-  log('Benvenuto, Governatore di Roma. La città è tua.');
+  log('Benvenuto, Signore di Aquisgrana. La città è tua.');
 }
 function validWar(s){
   const int=x=>Number.isInteger(x)&&x>=0,idx=i=>Number.isInteger(i)&&i>=0&&i<RIVALS.length;
@@ -345,8 +347,8 @@ function endTurn(){
   if(warBlocks())return;
   const r=simulate(),oldM=S.m,trib=income();
   const hungry=r.c<0,broke=r.m+trib<0;
-  for(const p in r)S[p]=p==='m'?r[p]:Math.max(0,r[p]);   // le denari si azzerano dopo i tributi (warDay)
-  const net=Math.max(0,r.m+trib)-oldM;log('Bilancio '+(net>=0?'+':'')+net+' denari (tributi inclusi).');
+  for(const p in r)S[p]=p==='m'?r[p]:Math.max(0,r[p]);   // le fiorini si azzerano dopo i tributi (warDay)
+  const net=Math.max(0,r.m+trib)-oldM;log('Bilancio '+(net>=0?'+':'')+net+' fiorini (tributi inclusi).');
   if(hungry){
     const lost=Math.min(S.pop-5,Math.ceil(S.pop*.05));
     if(lost>0){const dead=Math.max(0,Math.min(lost,civ()-awaySellers()));S.pop-=dead;log('Carestia! '+dead+' cittadini lasciano la città.')}
@@ -361,18 +363,18 @@ function endTurn(){
   if(S.sol&&count('case'))S.xp=Math.min(100,S.xp+1);
   if(Math.random()<.1){
     const ev=Math.floor(Math.random()*3);
-    if(ev===0){S.c+=60;log('Raccolto eccezionale: +60 viveri.')}
-    else if(ev===1){S.m+=120;log('Contributo straordinario: +120 denari.')}
+    if(ev===0){S.c+=60;log('Raccolto eccezionale: +60 derrate.')}
+    else if(ev===1){S.m+=120;log('Contributo straordinario: +120 fiorini.')}
     else{const n=Math.min(S.w,30);S.w-=n;log('Incendio in magazzino: -'+n+' legname.')}
   }
   caravansTurn();rivalsTurn();warDay();empireTurn();moraleTurn();joyTurn();pactTurn();aiConquest();allyProposal();sfx('day');
   for(const u of S.units){u.mv=MVD;if(u.hp<100)u.hp=Math.min(100,u.hp+(S.own[key(u.c,u.r)]?10:3))}
   marchHome();
   if(!S.war)S.units=S.units.filter(u=>!(u.gd&&S.own[key(u.c,u.r)]));   // la guarnigione rientra in caserma
-  S.riv.forEach((rv,i)=>{if(!rv.status&&rv.rel>0&&S.units.some(u=>dist(u,RIVALS[i])<=2)){rv.rel=Math.max(0,rv.rel-2);log('I tuoi manipoli vicino a '+RIVALS[i].n+' la innervosiscono (-2 rapporti).')}});
+  S.riv.forEach((rv,i)=>{if(!rv.status&&rv.rel>0&&S.units.some(u=>dist(u,RIVALS[i])<=2)){rv.rel=Math.max(0,rv.rel-2);log('I tuoi drappelli vicino a '+RIVALS[i].n+' la innervosiscono (-2 rapporti).')}});
   trimWorkers();S.turn++;
   const alert=S.log.filter(l=>l.startsWith('G'+(S.turn-1)+':')&&/ALLARME|Carestia|Casse vuote|Assalto!|Senza difese|ribella|rovescia|⚠|🛡/.test(l)).map(l=>l.slice(l.indexOf(':')+2));
-  if(alert.length)toast(alert.join(' · '));   // il riepilogo completo resta in Annali
+  if(alert.length)toast(alert.join(' · '));   // il riepilogo completo resta in Cronache
   refresh();
   if(fighting())openWar();
 }
@@ -421,7 +423,7 @@ function buildable(k){
 const ACT={
   claim(){const[c,r]=sel,k=key(c,r),cost=claimCost(k);if(claimable(c,r)&&canPay(cost)){pay(cost);S.own[k]=1;log('Nuovo terreno acquisito: '+TERR[map[k]]+'.')}},
   build(t){const k=key(...sel);if(S.own[k]&&!S.b[k]&&buildable(k).includes(t)&&canPay(B[t].cost)){pay(B[t].cost);sfx('build');S.b[k]={t,w:0};S.b[k].w=Math.max(0,Math.min(B[t].jobs,idle()));log('Costruito: '+B[t].n+'.')}},
-  demolish(){const k=key(...sel),b=S.b[k];if(!b||b.t==='muni')return;ask('Demolire '+B[b.t].n+'?',()=>{if(S.b[k]!==b)return;delete S.b[k];const s0=S.sol;while(S.sol>barracks()&&homeSol()>0)S.sol--;log(B[b.t].n+' demolito.'+(s0>S.sol?' '+(s0-S.sol)+' soldati senza accampamento tornano civili.':''));refresh()})},
+  demolish(){const k=key(...sel),b=S.b[k];if(!b||b.t==='muni')return;ask('Demolire '+B[b.t].n+'?',()=>{if(S.b[k]!==b)return;delete S.b[k];const s0=S.sol;while(S.sol>barracks()&&homeSol()>0)S.sol--;log(B[b.t].n+' demolito.'+(s0>S.sol?' '+(s0-S.sol)+' soldati senza fortilizio tornano civili.':''));refresh()})},
   work(d){const k=key(...sel),b=S.b[k];if(b)b.w=Math.max(0,Math.min(B[b.t].jobs,b.w+Math.min(+d,Math.max(0,idle()))))},
   job(a){const[t,d]=a.split(':');const ks=list(t);
     if(+d>0){const k=ks.find(k=>S.b[k].w<B[t].jobs);if(k&&idle()>0)S.b[k].w++}
@@ -431,18 +433,18 @@ const ACT={
   dismiss(){const n=Math.min(5,homeSol());S.sol-=n;if(n)log(n+' soldati congedati.')},
   train(){if(S.sol&&S.m>=S.sol*5&&S.xp<100){S.m-=S.sol*5;S.xp=Math.min(100,S.xp+5);log('Esercitazione completata.')}},
   go(a){const[c,r]=a.split(':').map(Number);centerOn(r,c)},
-  deploy(t){if(homeSol()<5||!canPay(U[t].cost))return;pay(U[t].cost);S.units.push({id:'p'+S.uid++,t,c:HOME.c,r:HOME.r,hp:100,mv:MVD});log('Manipolo di '+U[t].n+' schierato nella tua città.')},
+  deploy(t){if(homeSol()<5||!canPay(U[t].cost))return;pay(U[t].cost);S.units.push({id:'p'+S.uid++,t,c:HOME.c,r:HOME.r,hp:100,mv:MVD});log('Drappello di '+U[t].n+' schierato nella tua città.')},
   mvs(a){const[c,r,n]=a.split(':');if(!src)return;let k=n==='a'?99:+n,m=0;for(const u of S.units){if(k<1)break;if(u.c===src[0]&&u.r===src[1]&&u.mv>0&&!engaged(u)){u.c=+c;u.r=+r;u.mv--;delete u.home;delete u.gd;k--;m++}}if(m){src=[+c,+r];sel=[+c,+r]}},
   march(t){if(!src)return;const goal=t==='h'?(c,r)=>c===HOME.c&&r===HOME.r:(c,r)=>dist({c,r},RIVALS[+t])<=3;let last=null;
     for(const u of S.units.filter(u=>u.c===src[0]&&u.r===src[1]&&u.mv>0&&!engaged(u))){delete u.home;delete u.gd;const p=bfs(u,goal,null)||[];for(let i=0;i<p.length&&u.mv>0;i++){u.c=p[i][0];u.r=p[i][1];u.mv--}last=[u.c,u.r]}
     if(last){src=last;sel=last}},
-  recall(){if(!src||!S.own[key(...src)])return;const here=u=>u.c===src[0]&&u.r===src[1]&&!engaged(u),n=S.units.filter(here).length;S.units=S.units.filter(u=>!here(u));log(n+' manipoli rientrati in città.')},
+  recall(){if(!src||!S.own[key(...src)])return;const here=u=>u.c===src[0]&&u.r===src[1]&&!engaged(u),n=S.units.filter(here).length;S.units=S.units.filter(u=>!here(u));log(n+' drappelli rientrati in città.')},
   atkn(d){if(!src)return;const c=S.units.filter(u=>dist(u,{c:src[0],r:src[1]})<=3).length;ATKN=Math.max(1,Math.min(c,Math.min(ATKN,c)+ +d))},
   attack(i){if(!src||S.war)return;i=+i;const pt={c:src[0],r:src[1]},cand=S.units.filter(u=>dist(u,pt)<=3).sort((a,b)=>dist(a,pt)-dist(b,pt)),n=Math.min(ATKN,cand.length);
     if(!n)return;const team=cand.slice(0,n);
-    ask('Attaccare '+RIVALS[i].n+' con '+n+' manipoli ('+n*5+' soldati)?'+({ally:' Attenzione: è tua alleata, attaccarla rompe l\'alleanza.',sub:' Attenzione: è sottomessa a te, perderai il tributo.',ctrl:' Attenzione: ha un governo sotto il tuo controllo, perderai le entrate.'}[S.riv[i].status]||'')+(dist(RIVALS[i],pt)>3?' Sei lontano dalla città: se vinci elimini solo i manipoli, senza bottino né sottomissione.':''),()=>{if(S.war)return;startBattle(i,team,false,pt);refresh();openWar()})},
+    ask('Attaccare '+RIVALS[i].n+' con '+n+' drappelli ('+n*5+' soldati)?'+({ally:' Attenzione: è tua alleata, attaccarla rompe l\'alleanza.',sub:' Attenzione: è sottomessa a te, perderai il tributo.',ctrl:' Attenzione: ha un governo sotto il tuo controllo, perderai le entrate.'}[S.riv[i].status]||'')+(dist(RIVALS[i],pt)>3?' Sei lontano dalla città: se vinci elimini solo i drappelli, senza bottino né sottomissione.':''),()=>{if(S.war)return;startBattle(i,team,false,pt);refresh();openWar()})},
   diff(i){S.diff=+i;log('Difficoltà: '+DIFF[S.diff].n+'.')},
-  mute(){mute=!mute;try{localStorage.setItem('imperium2roma_mute',mute?'1':'0')}catch(e){}},
+  mute(){mute=!mute;try{localStorage.setItem('imperium2medio_mute',mute?'1':'0')}catch(e){}},
   set(a){const[k,v]=a.split(':');T[k]=k==='mode'||k==='res'?v:+v},
   send(){sendCaravan()},
   gift(){const rv=S.riv[T.to];if(S.m>=150&&rv.rel<100){S.m-=150;rv.m+=150;rv.rel=Math.min(100,rv.rel+10);log('Dono inviato a '+RIVALS[T.to].n+'.')}},
@@ -460,9 +462,9 @@ const ACT={
   import(){try{const s=JSON.parse(decodeURIComponent(escape(atob($('code').value.trim()))));if(!valid(s))throw 0;const old=S;try{S=s;map=genMap(S.seed);migrate();checkKingdoms();drawTop();drawPanel();draw()}catch(err){S=old;map=genMap(S.seed);syncLand();throw err}sel=null;closeWar();centerOn(HOME.r);toast('Partita caricata.')}catch(e){toast('Codice non valido.')}},
   annex(i){i=+i;const r=S.riv[i];if(!['sub','ctrl'].includes(r.status)||S.m<1000||(S.war&&S.war.i===i))return;
     ask('Annettere '+RIVALS[i].n+' come colonia?',()=>{if(S.m<1000||!['sub','ctrl'].includes(r.status))return;S.m-=1000;r.status='col';r.gar=0;r.rel=100;r.agr=false;const n=takeLand(i);r.mor=100;delete r.share;log(RIVALS[i].n+' è ora una tua colonia: '+n+' terreni passano a te.');
-    S.riv.forEach((v,j)=>{if(v.status==='vas'&&v.lord===i){v.status='col';v.rel=100;v.mor=90;delete v.lord;const m=takeLand(j);log('Anche la città cliente '+RIVALS[j].n+' diventa tua colonia ('+m+' terreni).')}});refresh()})},
+    S.riv.forEach((v,j)=>{if(v.status==='vas'&&v.lord===i){v.status='col';v.rel=100;v.mor=90;delete v.lord;const m=takeLand(j);log('Anche la vassalla '+RIVALS[j].n+' diventa tua colonia ('+m+' terreni).')}});refresh()})},
   levy(i){i=+i;if(!canLevy(i))return;const r=S.riv[i];r.mor=Math.max(0,(r.mor??80)-3);r.sol-=5;r.pop-=5;S.xp=Math.floor(S.xp*S.sol/(S.sol+5));S.sol+=5;S.pop+=5;syncRival(i);log('5 soldati arrivano dalla colonia '+RIVALS[i].n+'.')},
-  recallall(){for(const u of S.units)u.home=true;const n=S.units.length;marchHome();log('Richiamo generale: '+(n-S.units.length)+' manipoli rientrati, '+S.units.length+' in marcia verso casa.')},
+  recallall(){for(const u of S.units)u.home=true;const n=S.units.length;marchHome();log('Richiamo generale: '+(n-S.units.length)+' drappelli rientrati, '+S.units.length+' in marcia verso casa.')},
   score(){showScore()},
   table(){openTable()},
   palace(){if(!canPalace())return;pay(PAL_COST);S.pal={built:S.turn,next:S.turn};sfx('build');party=now()+5000;log('🏛 Il Palazzo Imperiale è costruito!');sendDelegations();centerOn(PAL.r,PAL.c)},
@@ -470,7 +472,7 @@ const ACT={
   event(id){runEvent(id)},
   savefile(){
     const a=document.createElement('a'),url=URL.createObjectURL(new Blob([btoa(unescape(encodeURIComponent(JSON.stringify(S))))],{type:'text/plain'}));
-    a.href=url;a.download='imperium2-roma-giorno-'+S.turn+'.txt';document.body.appendChild(a);a.click();a.remove();
+    a.href=url;a.download='imperium2-medioevo-giorno-'+S.turn+'.txt';document.body.appendChild(a);a.click();a.remove();
     setTimeout(()=>URL.revokeObjectURL(url),10000);toast('File creato: controlla i download.')},
   loadfile(){
     const i=document.createElement('input');i.type='file';i.accept='.txt,text/plain';
@@ -495,7 +497,7 @@ const btn=(a,label,arg,off)=>`<button data-a="${a}" data-v="${arg??''}" ${off?'d
 
 function drawTop(){
   const n=simulate();n.m+=income();const d=p=>{const x=n[p]-S[p];return`<span class="${x<0?'neg':'pos'}">${x>=0?'+':''}${x}</span>`};
-  const it=[['💰 Denari',S.m+' '+d('m')],['🌾 Viveri',S.c+' '+d('c')],['🪵 Legname',S.w+' '+d('w')],['⛏ Ferro',S.f+' '+d('f')],
+  const it=[['💰 Fiorini',S.m+' '+d('m')],['🌾 Derrate',S.c+' '+d('c')],['🪵 Legname',S.w+' '+d('w')],['⛏ Ferro',S.f+' '+d('f')],
     ['📦 Merci',S.g+' '+d('g')],[S.emperor?'👑 Sudditi':'👥 Abitanti',S.pop+'/'+housing()],['🧍 Liberi',idle()],['🎖 Soldati',S.sol+'/'+barracks()]];
   $('top').innerHTML=it.map(i=>`<div class="res"><small>${i[0]}</small>${i[1]}</div>`).join('');
 }
@@ -508,9 +510,9 @@ function unitPanel(c,r){
     const busyN=here.filter(engaged).length,ready=here.filter(u=>u.mv>0&&!engaged(u)).length,cand=S.units.filter(u=>dist(u,pt)<=3).length,n=Math.min(ATKN,cand);
     let best=null;
     RIVALS.forEach((p,i)=>{if(S.riv[i].status==='col')return;const d=Math.min(dist(p,pt),...(S.riv[i].u||[]).map(u=>dist(u,pt)));if(d<=3&&(!best||d<best.d))best={i,d}});
-    return`<h3>🪖 Manipoli qui: ${here.length}</h3><p>Salute media ${Math.round(here.reduce((a,u)=>a+u.hp,0)/here.length)}% · Possono muoversi: ${ready} (${MVD} caselle al giorno)${busyN?' · '+busyN+' fermi in battaglia (tregua)':''}. Tocca una casella vicina per spostarli, oppure marcia:</p>
+    return`<h3>🪖 Drappelli qui: ${here.length}</h3><p>Salute media ${Math.round(here.reduce((a,u)=>a+u.hp,0)/here.length)}% · Possono muoversi: ${ready} (${MVD} caselle al giorno)${busyN?' · '+busyN+' fermi in battaglia (tregua)':''}. Tocca una casella vicina per spostarli, oppure marcia:</p>
     <div class="acts">${btn('march','🏠 Casa','h',!ready)}${RIVALS.map((p,i)=>btn('march',p.n,i,!ready)).join('')}</div>
-    ${best?`<div class="row"><span>Manipoli entro 3 caselle: ${cand}. Attacco con <b>${n}</b></span>${btn('atkn','−',-1,n<2)}${btn('atkn','+',1,n>=cand)}</div><div class="acts">${btn('attack','⚔ Attacca '+RIVALS[best.i].n,best.i,!!S.war)}</div>`:''}
+    ${best?`<div class="row"><span>Drappelli entro 3 caselle: ${cand}. Attacco con <b>${n}</b></span>${btn('atkn','−',-1,n<2)}${btn('atkn','+',1,n>=cand)}</div><div class="acts">${btn('attack','⚔ Attacca '+RIVALS[best.i].n,best.i,!!S.war)}</div>`:''}
     <div class="acts">${btn('recall','Richiama a casa','',!S.own[key(c,r)])}</div>`;
   }
   if(src&&S.units.some(u=>u.c===src[0]&&u.r===src[1])&&neigh(src[0],src[1]).some(n=>n[0]===c&&n[1]===r)&&map[key(c,r)]!=='a'&&AREA[key(c,r)]===undefined){
@@ -523,10 +525,10 @@ function viewTile(){return(sel&&PZ.has(key(...sel))?imperialPanel():viewTile0())
 function viewTile0(){
   if(!sel)return'<h3>Tocca un esagono</h3><p>Trascina per scorrere la mappa. Il bordo azzurro segna il tuo territorio, i segni + i terreni acquistabili.</p>';
   const[c,r]=sel,k=key(c,r),b=S.b[k],rv=rivalAt(c,r);
-  if(rv){const i=RIVALS.indexOf(rv),d=S.riv[i];return`<h3>${rv.n}</h3><p>${TRAIT[i].d}<br>${scouted(i)?`Abitanti ${d.pop} · Soldati ${d.sol} · Denari ${Math.floor(d.m)} · Manipoli ${foeUnits(i)}`:'Dettagli sconosciuti: avvicina una pattuglia (entro 3 caselle).'}<br>Rapporti: ${mood(d.rel)}<br>${STATUS[d.status]}</p><div class="acts">${btn('trade','Commercia',i)}${d.status==='col'?'':allyBtn(i)}</div><p><small>Per attaccare porta i manipoli entro 3 caselle dalla città o dai suoi manipoli, poi tocca il tuo gruppo e premi Attacca.</small></p>`}
+  if(rv){const i=RIVALS.indexOf(rv),d=S.riv[i];return`<h3>${rv.n}</h3><p>${TRAIT[i].d}<br>${scouted(i)?`Abitanti ${d.pop} · Soldati ${d.sol} · Fiorini ${Math.floor(d.m)} · Drappelli ${foeUnits(i)}`:'Dettagli sconosciuti: avvicina una pattuglia (entro 3 caselle).'}<br>Rapporti: ${mood(d.rel)}<br>${STATUS[d.status]}</p><div class="acts">${btn('trade','Commercia',i)}${d.status==='col'?'':allyBtn(i)}</div><p><small>Per attaccare porta i drappelli entro 3 caselle dalla città o dai suoi drappelli, poi tocca il tuo gruppo e premi Attacca.</small></p>`}
   let h=`<h3>${b?B[b.t].n:TERR[map[k]]}</h3>`;
   if(b){
-    h+=`<p>${b.t==='fatt'?'Scorta di viveri massima senza sprechi: '+foodCap()+'. ':''}${B[b.t].d} Terreno: ${TERR[map[k]].toLowerCase()}.</p>`;
+    h+=`<p>${b.t==='fatt'?'Scorta di derrate massima senza sprechi: '+foodCap()+'. ':''}${B[b.t].d} Terreno: ${TERR[map[k]].toLowerCase()}.</p>`;
     if(B[b.t].jobs)h+=`<div class="row"><span>Lavoratori ${b.w}/${B[b.t].jobs}</span>${btn('work','−',-1,!b.w)}${btn('work','+',1,b.w>=B[b.t].jobs||idle()<1)}</div>`;
     if(b.t!=='muni')h+=`<div class="acts">${btn('demolish','Demolisci')}</div>`;
   }else if(S.own[k]){
@@ -544,24 +546,24 @@ function viewJobs(){
   return h+`<div class="acts">${btn('auto','Assegna automaticamente')}</div>`;
 }
 function viewArmy(){
-  return warPanel()+`<h3>Legioni</h3><p>Soldati: ${S.sol}/${barracks()} (fuori città: ${awayGuards()}) · Esperienza: ${S.xp}/100 · Paga: ${S.sol*3} denari al giorno</p>
-  ${count('case')?'':'<p>Costruisci un accampamento per arruolare.</p>'}
-  <div class="acts">${btn('recruit','Arruola '+(recN()||5)+' ('+(recN()||5)*40+')','',recN()<1||S.m<recN()*40)}${btn('train','Esercitazione ('+S.sol*5+')','',!S.sol||S.m<S.sol*5||S.xp>=100)}${btn('dismiss','Congeda 5','',!homeSol())}</div><div class="acts">${btn('recallall','🏠 Richiama tutti i manipoli ('+S.units.length+')','',!S.units.length||!!S.war)}</div><h3>Schiera un manipolo (5 soldati)</h3><div class="acts">${Object.keys(U).map(t=>btn('deploy','+ '+U[t].n+(Object.keys(U[t].cost).length?' ('+costTxt(U[t].cost)+')':''),t,homeSol()<5||!canPay(U[t].cost))).join('')}</div><p><small>I manipoli compaiono nella tua città: muovili sulla mappa (${MVD} caselle al giorno) e attacca da entro 3 caselle. Le città ostili in marcia attaccano i manipoli che incontrano; se arrivano a Roma senza trovarne, esce a combattere la guarnigione dell'accampamento.</small></p>`;
+  return warPanel()+`<h3>Milizie</h3><p>Soldati: ${S.sol}/${barracks()} (fuori città: ${awayGuards()}) · Esperienza: ${S.xp}/100 · Paga: ${S.sol*3} fiorini al giorno</p>
+  ${count('case')?'':'<p>Costruisci un fortilizio per arruolare.</p>'}
+  <div class="acts">${btn('recruit','Arruola '+(recN()||5)+' ('+(recN()||5)*40+')','',recN()<1||S.m<recN()*40)}${btn('train','Esercitazione ('+S.sol*5+')','',!S.sol||S.m<S.sol*5||S.xp>=100)}${btn('dismiss','Congeda 5','',!homeSol())}</div><div class="acts">${btn('recallall','🏠 Richiama tutti i drappelli ('+S.units.length+')','',!S.units.length||!!S.war)}</div><h3>Schiera un drappello (5 soldati)</h3><div class="acts">${Object.keys(U).map(t=>btn('deploy','+ '+U[t].n+(Object.keys(U[t].cost).length?' ('+costTxt(U[t].cost)+')':''),t,homeSol()<5||!canPay(U[t].cost))).join('')}</div><p><small>I drappelli compaiono nella tua città: muovili sulla mappa (${MVD} caselle al giorno) e attacca da entro 3 caselle. Le città ostili in marcia attaccano i drappelli che incontrano; se arrivano ad Aquisgrana senza trovarne, esce a combattere la guarnigione del fortilizio.</small></p>`;
 }
-function viewLog(){return funPanel()+imperialPanel()+viewGoals()+`<h3>Annali · Giorno ${S.turn}</h3>`+S.log.map(l=>`<p>${esc(l)}</p>`).join('')}
+function viewLog(){return funPanel()+imperialPanel()+viewGoals()+`<h3>Cronache · Giorno ${S.turn}</h3>`+S.log.map(l=>`<p>${esc(l)}</p>`).join('')}
 function viewMenu(){
-  return`<div class="acts">${btn('table','🏛 Tavolo delle trattative')}</div><h3>Mappa</h3><div class="acts">${btn('go','Roma',HOME.c+':'+HOME.r)}${btn('go','👑 Zona imperiale',PAL.c+':'+PAL.r)}${RIVALS.map(p=>btn('go',p.n,p.c+':'+p.r)).join('')}</div>
+  return`<div class="acts">${btn('table','🏛 Tavolo delle trattative')}</div><h3>Mappa</h3><div class="acts">${btn('go','Aquisgrana',HOME.c+':'+HOME.r)}${btn('go','👑 Zona imperiale',PAL.c+':'+PAL.r)}${RIVALS.map(p=>btn('go',p.n,p.c+':'+p.r)).join('')}</div>
   <h3>Difficoltà</h3><div class="sel">${DIFF.map((d,i)=>`<button data-a="diff" data-v="${i}" class="${S.diff===i?'on':''}">${d.n}</button>`).join('')}</div>
   <div class="acts">${btn('mute',mute?'🔇 Suoni spenti':'🔊 Suoni accesi')}</div>
   <div class="acts">${btn('score','🏆 Punteggio')}</div>
   <h3>Salvataggio</h3><p>La partita si salva da sola su questo dispositivo.</p>
   <div class="acts">${btn('export','Crea codice')}${btn('import','Carica codice')}${btn('reset','Nuova partita')}</div><div class="acts">${btn('savefile','💾 Salva su file')}${btn('loadfile','📂 Carica da file')}</div><textarea id="code" placeholder="Codice di backup"></textarea>`;
 }
-const TABS={casella:['Casella',viewTile],lavori:['Lavori',viewJobs],commercio:['Scambi',viewTrade],esercito:['Legioni',viewArmy],console:['Annali',viewLog],menu:['Menu',viewMenu]};
+const TABS={casella:['Casella',viewTile],lavori:['Lavori',viewJobs],commercio:['Scambi',viewTrade],esercito:['Milizie',viewArmy],console:['Cronache',viewLog],menu:['Menu',viewMenu]};
 function drawPanel(){
   const hg=tab==='commercio'||tab==='esercito'?'56%':'34%';if($('panel').style.height!==hg){$('panel').style.height=hg;if(W)resize()}
   $('tabs').innerHTML=Object.keys(TABS).map(t=>`<button data-t="${t}" class="${t===tab?'on':''}">${TABS[t][0]}</button>`).join('');
-  $('body').innerHTML=TABS[tab][1]()+'<footer>S · P · Q · R · Imperium II</footer>';
+  $('body').innerHTML=TABS[tab][1]()+'<footer>DEUS VULT · Imperium II</footer>';
 }
 function refresh(){checkKingdoms();checkGoals();checkEmperor();checkDeath();save();drawTop();drawPanel();draw()}
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(b){tab=b.dataset.t;drawPanel();$('body').scrollTop=0}};
@@ -603,26 +605,26 @@ function tree(x,y,s){oval(x+2,y,s,s*.4,'rgba(0,0,0,.3)');box(x-1,y-3,2,3,'#6a442
 function mountain(ore){poly([[-13,8],[-2,-12],[4,8]],'#a8b0ba');poly([[-2,-12],[12,8],[4,8]],'#5c6470');poly([[-5,-6],[-2,-12],[2,-6],[-1,-7]],'#fff');
   if(ore)for(const p of[[-6,4],[1,1],[7,6]]){poly([[p[0],p[1]-3],[p[0]+3,p[1]],[p[0],p[1]+3],[p[0]-3,p[1]]],'#ffc23a')}}
 const ART={
-  pesc(){box(-11,3,22,4,'#a87848');for(const x of[-9,-1,7])box(x,6,2,5,'#6a4428');house(-5,2,9,6,'#d8c8a0','#9a8a68','#b0502e');person(6,3,'#e0a020');g.strokeStyle='#eee';g.lineWidth=.7;g.beginPath();g.moveTo(7,-2);g.lineTo(13,-7);g.lineTo(13,8);g.stroke()},
-  porto(){box(-13,5,26,4,'#8a6a48');house(-5,4,12,9,'#c8b090','#8c7858','#b0502e');box(6,-12,2,17,'#6a4a2a');box(0,-12,10,2,'#8a5a30');box(1,-10,.8,6,'#333');box(-1,-5,5,4,'#a85a30');box(7,1,6,4,'#c84c3a');oval(10,-14,3,1.6,'#e8dcc0')},
-  campo(){box(-12,-3,24,12,'#d8bc84');g.strokeStyle='#a8884c';g.lineWidth=.8;g.strokeRect(-10,-1,20,8);box(-12,-12,24,3,'#b8442e');for(const x of[-11,-5,1,7,10])box(x,-9,2,7,'#f4ecd8');person(-4,6,'#d04040');person(3,4,'#c8a020');oval(8,7,1.5,1.5,'#7a4a2a')},
-  stad(){oval(0,3,15,11,'#a89870');oval(0,1,15,10.5,'#e6d8b4');oval(0,0,10.5,7,'#c8a860');oval(0,0,8,5,'#d8bc80');for(let i=-4;i<=4;i++)oval(i*3.1,7-Math.abs(i)*.35,1.1,1.8,'#7a6a48');for(const x of[-12,12]){box(x,-13,1.2,12,'#ddd');box(x-3,-15,7,4,'#7a2aa0')}},
-  muni(){box(-11,8,22,2,'#d8d0b8');box(-10,6,20,2,'#e6dfc8');box(-9,-4,18,10,'#f2ead2');for(const x of[-8,-4,0,4,7])box(x,-4,2,10,'#fffaf0');poly([[-11,-4],[0,-12],[11,-4]],'#b8442e');poly([[-8,-5],[0,-10],[8,-5]],'#f2ead2');box(-1.5,-19,1,7,'#ddd');box(-.5,-19,6,4,'#4aa8ff')},
-  casa(){house(-5,3,9,9,'#e8c898','#a88458','#c0603a');house(4,9,9,8,'#d8c8a8','#948060','#b0502e');box(-6,0,2,3,'#5a3a20')},
-  fatt(){for(let i=0;i<5;i++)box(-12,-6+i*3.4,24,2,i%2?'#d8b840':'#8aaa34');house(-4,2,10,6,'#ecd8b0','#b09870','#c0603a');oval(8,-3,2.4,2.4,'#6a8a4a');box(7.6,-2,.8,3,'#5a4028');oval(9,5,2.4,2.4,'#7a9a5a');box(8.6,6,.8,2.5,'#5a4028');person(5,9,'#c8b070')},
+  pesc(){box(-11,3,22,4,'#a87848');for(const x of[-9,-1,7])box(x,6,2,5,'#6a4428');house(-5,2,9,6,'#d8c8a0','#9a8a68','#7a5a34');person(6,3,'#e0a020');g.strokeStyle='#eee';g.lineWidth=.7;g.beginPath();g.moveTo(7,-2);g.lineTo(13,-7);g.lineTo(13,8);g.stroke()},
+  porto(){box(-13,5,26,4,'#8a6a48');house(-5,4,12,9,'#c8b090','#8c7858','#6a4a2a');box(6,-12,2,17,'#6a4a2a');box(0,-12,10,2,'#8a5a30');box(1,-10,.8,6,'#333');box(-1,-5,5,4,'#a85a30');box(7,1,6,4,'#c84c3a');oval(10,-14,3,1.6,'#e8dcc0')},
+  campo(){box(-12,-7,24,16,'#5aa848');g.strokeStyle='#8a6a40';g.lineWidth=1;g.strokeRect(-11,-6,22,14);box(-10,1,20,1.6,'#efe6d4');for(const x of[-9,-3,3,9])box(x,-1,1,4,'#c8503c');box(-11,-12,1,7,'#ddd');box(-10,-12,6,3,'#c8302a');box(10,-12,1,7,'#ddd');box(4,-12,6,3,'#3a6ad0');person(-6,6,'#d04040');person(6,-2,'#3a6ad0');g.strokeStyle='#444';g.lineWidth=.9;g.beginPath();g.moveTo(-5,1);g.lineTo(3,-6);g.moveTo(5,-5);g.lineTo(-2,2);g.stroke()},
+  stad(){box(-12,-2,24,12,'#cfcac0');box(-12,-14,7,16,'#bdb8ac');box(5,-14,7,16,'#bdb8ac');poly([[-13,-14],[-8.5,-26],[-4,-14]],'#4a5a6a');poly([[4,-14],[8.5,-26],[13,-14]],'#4a5a6a');poly([[-5,-2],[0,-9],[5,-2]],'#6a7a8a');oval(0,0,3.2,3.2,'#8ac0e0');poly([[-2.6,10],[-2.6,5],[0,2.5],[2.6,5],[2.6,10]],'#4a3020');box(-.4,-33,.8,7,'#e0b020');box(-2,-31,4,.8,'#e0b020')},
+  muni(){box(-12,-10,6,18,'#a8a49a');box(6,-10,6,18,'#a8a49a');for(const x of[-12,-9,6,9])box(x,-13,2.4,3,'#a8a49a');box(-6,-14,12,22,'#b8b4a8');for(const x of[-6,-2,2])box(x,-17,2.6,3,'#b8b4a8');poly([[-3,8],[-3,2],[0,-1],[3,2],[3,8]],'#3a2a1a');box(-1.5,-19,1,7,'#ddd');box(-.5,-19,6,4,'#4aa8ff')},
+  casa(){house(-5,3,9,8,'#e8dcc0','#a89c80','#6a4a34');box(-9.5,-1,9,.8,'#5a3a20');box(-5.2,-5,.8,8,'#5a3a20');house(4,9,9,7,'#d8ccb0','#948a74','#5a4a3a');box(-.5,5,.8,7,'#5a3a20')},
+  fatt(){for(let i=0;i<5;i++)box(-12,-6+i*3.4,24,2,i%2?'#d8b840':'#8aaa34');house(-4,2,10,6,'#d8c498','#a08a60','#c8a850');oval(8,6,3,3,'#e0c050');person(6,9,'#6a8a4a')},
   alle(){g.strokeStyle='#e0c08a';g.lineWidth=1;g.strokeRect(-11,-2,22,11);house(-4,0,10,6,'#a8744a','#74492c','#c8a850');for(const p of[[-4,6],[5,3],[7,7]]){oval(p[0],p[1],3,2,'#f4f0e8');oval(p[0]+2.6,p[1]-1,1.2,1.2,'#4a3a30')}},
-  segh(){tree(-8,0,4);house(1,5,11,6,'#a87848','#6c4a2a','#5a3a24');for(let i=0;i<3;i++){box(-10,6+i*2,9,1.8,'#c89058');oval(-1,7+i*2,1,1,'#f0d0a0')}},
+  segh(){tree(-8,0,4);house(1,5,11,6,'#a87848','#6c4a2a','#5a3a24');for(let i=0;i<3;i++){box(-10,6+i*2,9,1.8,'#c89058');oval(-1,7+i*2,1,1,'#f0d0a0')}oval(-4,7,4,4,'#4a3a28');oval(-4,7,2,2,'#a89060')},
   mini(){poly([[-13,8],[-3,-10],[11,8]],'#7a7068');oval(-2,5,5,5,'#1a1410');box(-7,5,10,4,'#1a1410');box(-8,-1,2,10,'#8a5a30');box(2,-1,2,10,'#8a5a30');box(-8,-2,12,2,'#8a5a30');box(4,4,7,4,'#8a5a3a');oval(7,3,3,1.6,'#ffc23a');person(-9,10,'#e0a020')},
-  fabb(){box(-8,-14,3,12,'#9a4a3a');box(-2,-12,3,10,'#9a4a3a');oval(-5,-16,3,2.5,'rgba(230,230,235,.8)');oval(2,-15,2.5,2,'rgba(230,230,235,.6)');house(-1,8,18,10,'#c8a070','#8a6840','#b0502e');box(-7,5,5,2,'#333');box(-6,7,3,2,'#333');oval(4,5,2,1.4,'#ff8a20')},
-  merc(){house(0,2,14,7,'#e8dcc0','#a89c80','#c8b890',true);for(let i=0;i<5;i++)box(-11+i*4.4,3,4.4,3,i%2?'#fff':'#e04848');box(-10,6,1,4,'#555');box(10,6,1,4,'#555');oval(-5,11,1.6,2.4,'#b8643a');oval(8,11,1.6,2.4,'#b8643a');person(-1,10,'#3a8a4a');person(4,10,'#8a3ab0')},
-  scuo(){box(-9,-2,18,10,'#f0e4c0');for(const x of[-8,-3,2,7])box(x,-2,2,10,'#fffaf0');poly([[-10,-2],[0,-9],[10,-2]],'#c8503c');box(-9,8,18,2,'#d8cca8');oval(0,-4,2,2,'#e0b020');person(-5,12,'#d04040');person(5,12,'#3a6ad0')},
-  ospe(){box(-10,8,20,2,'#d8d0b8');box(-8,-3,16,11,'#f4f0e6');for(const x of[-7,-3,1,5])box(x,-3,2,11,'#fffaf0');poly([[-10,-3],[0,-11],[10,-3]],'#d8dce4');box(-.6,-2,1.2,10,'#8a5a30');g.strokeStyle='#3a8a4a';g.lineWidth=1.3;g.beginPath();g.moveTo(0,7);g.quadraticCurveTo(-4,4,0,2);g.quadraticCurveTo(4,0,0,-2);g.stroke()},
-  case(){box(-12,1,24,11,'#b89a64');for(let i=-11;i<=10;i+=3){box(i,-2,1.6,5,'#7a5028');poly([[i,-2],[i+.8,-4],[i+1.6,-2]],'#7a5028')}poly([[-9,10],[-4,0],[1,10]],'#e8d8b0');poly([[-4,0],[1,10],[-4,10]],'#b8a880');poly([[1,10],[6,2],[11,10]],'#d8c8a0');poly([[6,2],[11,10],[6,10]],'#a89870');person(-1,12,'#8a1a1a');person(4,12,'#8a1a1a');box(8,-12,1,17,'#ccc');box(9,-12,6,5,'#a02a2a');oval(8.5,-13,1.5,1.5,'#e0b020')}
+  fabb(){box(-8,-14,3,12,'#7a6a62');box(-2,-12,3,10,'#7a6a62');oval(-5,-16,3,2.5,'rgba(230,230,235,.8)');oval(2,-15,2.5,2,'rgba(230,230,235,.6)');house(-1,8,18,10,'#8a8a90','#5a5a64','#4a4a54');box(-7,5,5,2,'#333');box(-6,7,3,2,'#333');oval(4,5,2,1.4,'#ff8a20')},
+  merc(){house(0,2,14,7,'#e8dcc0','#a89c80','#c8b890',true);for(let i=0;i<5;i++)box(-11+i*4.4,3,4.4,3,i%2?'#fff':'#e04848');box(-10,6,1,4,'#555');box(10,6,1,4,'#555');box(-7,8,3,4,'#8a5a30');box(8,8,3,4,'#8a5a30');person(-1,10,'#3a8a4a');person(4,10,'#8a3ab0')},
+  scuo(){box(-9,-2,18,10,'#e8e0cc');box(5,-12,5,14,'#d8d0bc');poly([[4,-12],[7.5,-20],[11,-12]],'#6a5a8a');poly([[-10,-2],[-2,-9],[6,-2]],'#6a5a8a');box(-1,-10,1,6,'#444');box(-3,-8,5,1,'#444');poly([[-5,8],[-5,3],[-3,1],[-1,3],[-1,8]],'#4a3020');person(-7,12,'#7a5a3a')},
+  ospe(){house(-1,8,17,13,'#f4f1e8','#b0aa9c','#7a6a5a');box(-3,-3,4,9,'#c83a3a');box(-5.5,-.5,9,4,'#c83a3a')},
+  case(){box(-12,6,24,4,'#7a7a72');box(-6,-8,12,18,'#9a968c');for(const x of[-6,-2,2])box(x,-11,2.6,3,'#9a968c');poly([[-2.6,10],[-2.6,3],[0,1],[2.6,3],[2.6,10]],'#3a2a1a');person(-9,12,'#3c4a24');person(9,12,'#3c4a24');box(8,-14,1,19,'#ccc');box(9,-14,6,5,'#4aa8ff')}
 };
 const TCOL={p:'#6fa84c',t:'#8cb83e',w:'#4a8244',h:'#808a78',o:'#8a8070',a:'#2a7ab8'};
 function draw(){
   if(!S||!W)return;
-  g.fillStyle='#1b100c';g.fillRect(0,0,W,H);
+  g.fillStyle='#0f1a14';g.fillRect(0,0,W,H);
   const u=R/18,first=Math.max(0,Math.floor((camY-R*3)/(R*1.5))),last=Math.min(ROWS-1,Math.ceil((camY+H+R*2)/(R*1.5)));
   // 1: terreno, 2: oggetti (dal fondo verso il davanti per la prospettiva)
   for(let r=first;r<=last;r++)for(let c=0;c<COLS;c++){
@@ -670,7 +672,7 @@ function draw(){
   }
   drawImperial();drawFun();drawPact();drawCaravans();drawArmies();
   for(const p of RIVALS){const[x,wy]=pos(p.c,p.r),y=wy-camY-R*1.7;label(p.n+(S.kn&&S.kn.some(k=>k.lord===RIVALS.indexOf(p))?' 🏰':'')+(S.riv[RIVALS.indexOf(p)].status==='col'&&(S.riv[RIVALS.indexOf(p)].mor??80)<50?' ⚠':''),x,y,p.col)}
-  const[hx,hy]=pos(HOME.c,HOME.r);label(myKing()?'🏰 Roma · Dominio':'Roma',hx,hy-camY-R*3,'#4aa8ff');
+  const[hx,hy]=pos(HOME.c,HOME.r);label(myKing()?'🏰 Aquisgrana · Regno':'Aquisgrana',hx,hy-camY-R*3,'#4aa8ff');
   if(sel){const[x,wy]=pos(...sel),p=hexPts(x,wy-camY,R);g.strokeStyle='#ffe05a';g.lineWidth=3;g.beginPath();p.forEach((q,i)=>i?g.lineTo(...q):g.moveTo(...q));g.closePath();g.stroke()}
 }
 function label(t,x,y,col){g.font='bold 11px system-ui';g.textAlign='center';const w=g.measureText(t).width+12;box(x-w/2,y-11,w,15,'rgba(8,16,30,.85)');box(x-w/2,y+4,w,2,col);g.fillStyle='#fff';g.fillText(t,x,y)}
@@ -704,7 +706,7 @@ function syncRival(i){
   while(rv.u.length<n){const k=rv.u.length;rv.u.push({id:'r'+i+'-'+rv.uid++,t:k%3===0?'f':k%3===1?fav:'fabd'[(k+i)%4],c:p.c,r:p.r,hp:100})}
   rv.u.length=Math.min(rv.u.length,n);
 }
-/* inizia uno scontro: manipoli vicini (≤3) subito in campo, quelli a 4-8 caselle arrivano come rinforzi, i più vicini prima */
+/* inizia uno scontro: drappelli vicini (≤3) subito in campo, quelli a 4-8 caselle arrivano come rinforzi, i più vicini prima */
 function startBattle(i,mine,def,pt){
   const rv=S.riv[i];syncRival(i);
   if(!def){
@@ -719,21 +721,21 @@ function startBattle(i,mine,def,pt){
   const allyNear=helpers.flatMap(j=>(S.riv[j].u||[]).filter(u=>dist(u,pt)<=3)),cap=8-Math.min(4,allyNear.length);
   const ms=mine.slice(0,cap).map(mk),mr=mine.slice(cap).map(u=>({...mk(u),at:2}));
   S.units.filter(u=>!ids.has(u.id)&&dist(u,pt)>3&&dist(u,pt)<=8).forEach(u=>mr.push({...mk(u),at:1+2*(dist(u,pt)-3)}));
-  for(const j of helpers){let n=0;(S.riv[j].u||[]).forEach(u=>{const d=dist(u,pt);if(d<=3&&ms.length<8){ms.push(mk(u));n++}else if(d<=8){mr.push({...mk(u),at:Math.max(2,1+2*(d-3))});n++}});if(n)log(RIVALS[j].n+' manda '+n+' manipoli a combattere con te'+(def?' in difesa':'')+' (quelli vicini subito, gli altri come rinforzi).')}
+  for(const j of helpers){let n=0;(S.riv[j].u||[]).forEach(u=>{const d=dist(u,pt);if(d<=3&&ms.length<8){ms.push(mk(u));n++}else if(d<=8){mr.push({...mk(u),at:Math.max(2,1+2*(d-3))});n++}});if(n)log(RIVALS[j].n+' manda '+n+' drappelli a combattere con te'+(def?' in difesa':'')+' (quelli vicini subito, gli altri come rinforzi).')}
   const es=[],er=[];
   rv.u.forEach(u=>{const d=dist(u,pt);if(d<=3&&es.length<8)es.push(mk(u));else if(d<=8)er.push({...mk(u),at:d<=3?2:1+2*(d-3)})});
-  if(!es.length&&er.length){er.sort((a,b)=>a.at-b.at);while(es.length<8&&er.length){const m=er.shift();delete m.at;es.push(m)}log('I manipoli di '+RIVALS[i].n+' accorrono a difenderla.')}
+  if(!es.length&&er.length){er.sort((a,b)=>a.at-b.at);while(es.length<8&&er.length){const m=er.shift();delete m.at;es.push(m)}log('I drappelli di '+RIVALS[i].n+' accorrono a difenderla.')}
   S.war={i,def,far,help:helpers,sq:ms.map(m=>m.t),n:0,left:0,tot:1,en:es.length,bat:null,won:!es.length,ms,es,mr,er};
-  log((def?RIVALS[i].n+' attacca le tue truppe':'Attacco a '+RIVALS[i].n)+': '+ms.length+' manipoli contro '+es.length+'.');
+  log((def?RIVALS[i].n+' attacca le tue truppe':'Attacco a '+RIVALS[i].n)+': '+ms.length+' drappelli contro '+es.length+'.');
   if(es.length)makeBattle();
 }
-/* ogni città decide quanti manipoli mandare in base a quelli che ha */
+/* ogni città decide quanti drappelli mandare in base a quelli che ha */
 function aiDay(){
   S.riv.forEach((_,i)=>syncRival(i));
   const threat=S.riv.some(o=>o.agr&&['','occ'].includes(o.status));
   S.riv.forEach((rv,i)=>{
     const p=RIVALS[i],hostile=!rv.status||rv.status==='occ';
-    if(!rv.agr&&hostile&&S.turn>20&&rv.rel<25&&rv.u.length>=2&&Math.random()<.05){rv.agr=true;log('ALLARME: '+p.n+' mobilita '+(rv.u.length-Math.max(1,Math.floor(rv.u.length/3)))+' manipoli (vedi la mappa).')}
+    if(!rv.agr&&hostile&&S.turn>20&&rv.rel<25&&rv.u.length>=2&&Math.random()<.05){rv.agr=true;log('ALLARME: '+p.n+' mobilita '+(rv.u.length-Math.max(1,Math.floor(rv.u.length/3)))+' drappelli (vedi la mappa).')}
     if(rv.agr&&(!hostile||rv.rel>=40))rv.agr=false;
     const keep=Math.max(1,Math.floor(rv.u.length/3)),paths={};
     rv.u.forEach((x,k)=>{
@@ -758,11 +760,11 @@ function aiDay(){
       if(hn>=Math.max(1,Math.floor(near.length/2))){
         near.forEach(x=>x.hp-=45);const n0=rv.u.length;rv.u=rv.u.filter(x=>x.hp>0);rv.sol=Math.max(5,rv.sol-5*(n0-rv.u.length));rv.agr=false;rv.rel=Math.max(0,rv.rel-10);
         hs.forEach(o=>o.u.forEach(x=>{if(dist(x,HOME)<=3)x.hp=Math.max(30,x.hp-15)}));
-        log('🛡 '+hs.map(o=>RIVALS[S.riv.indexOf(o)].n).join(' e ')+" respinge l'assalto di "+RIVALS[i].n+' a Roma!');
+        log('🛡 '+hs.map(o=>RIVALS[S.riv.indexOf(o)].n).join(' e ')+" respinge l'assalto di "+RIVALS[i].n+' ad Aquisgrana!');
       }else if(homeSol()>=5){
         const n=Math.min(8,Math.floor(homeSol()/5));
         for(let k=0;k<n;k++)S.units.push({id:'p'+S.uid++,t:'f',c:HOME.c,r:HOME.r,hp:100,mv:0,gd:true});
-        log('🛡 La guarnigione di Roma ('+n*5+' soldati) esce a difendere la città!');
+        log('🛡 La guarnigione di Aquisgrana ('+n*5+' soldati) esce a difendere la città!');
         startBattle(i,S.units.filter(m=>dist(m,HOME)<=3),true,{c:HOME.c,r:HOME.r});
       }else{autoDefeat(i);rv.agr=false}
     }
@@ -804,12 +806,12 @@ addEventListener('resize',resize);
 
 /* ---------- GUERRA E DIPLOMAZIA (fase 3) ---------- */
 const U={
- f:{n:'Fanteria',i:'F',mv:1,min:1,rg:1,atk:36,def:1.15,cost:{},vs:{d:1.7,a:1.6,b:.8},d:'Lenta e solida. Forte contro cavalleria leggera e catapulte.'},
- b:{n:'Cavalleria pesante',i:'P',mv:2,min:1,rg:2,atk:38,def:1.4,cost:{f:20},vs:{f:1.4,a:1.4},d:'Cavalieri corazzati. Forti contro fanteria e catapulte.'},
- a:{n:'Catapulta',i:'C',mv:1,min:2,rg:4,atk:34,def:.75,cost:{f:15,g:5},vs:{f:1.3,b:1.2},d:'Lunga gittata, ma non colpisce da vicino.'},
- d:{n:'Cavalleria leggera',i:'L',mv:5,min:1,rg:1,atk:32,def:.8,cost:{g:12},vs:{b:1.8,a:1.6,f:.7},d:'Cavalieri numidi velocissimi, ma devono arrivare accanto.'}};
-const TACT={assalto:{n:'Assalto',d:'+25% attacco, -15% difesa'},difesa:{n:'Testuggine',d:'+25% difesa, -10% attacco'},manovra:{n:'Aggiramento',d:'+1 movimento'}};
-const STATUS={'':'Indipendente',sub:'Sottomessa',ctrl:'Governo controllato',ally:'Alleata',occ:'Ti ha sconfitto',col:'Colonia',vas:'Cliente'};
+ f:{n:'Fanteria',i:'F',mv:1,min:1,rg:1,atk:36,def:1.15,cost:{},vs:{d:1.7,a:1.6,b:.8},d:'Lenta e solida. Forte contro cavalleria leggera e bombarde.'},
+ b:{n:'Cavalleria corazzata',i:'C',mv:2,min:1,rg:2,atk:38,def:1.4,cost:{f:20},vs:{f:1.4,a:1.4},d:'Cavalieri in armatura. Forti contro fanteria e bombarde.'},
+ a:{n:'Bombarda',i:'B',mv:1,min:2,rg:4,atk:34,def:.75,cost:{f:15,g:5},vs:{f:1.3,b:1.2},d:'Lunga gittata, ma non colpisce da vicino.'},
+ d:{n:'Cavalleria leggera',i:'L',mv:5,min:1,rg:1,atk:32,def:.8,cost:{g:12},vs:{b:1.8,a:1.6,f:.7},d:'Arcieri a cavallo velocissimi, ma devono arrivare accanto.'}};
+const TACT={assalto:{n:'Assalto',d:'+25% attacco, -15% difesa'},difesa:{n:'Muro di scudi',d:'+25% difesa, -10% attacco'},manovra:{n:'Aggiramento',d:'+1 movimento'}};
+const STATUS={'':'Indipendente',sub:'Sottomessa',ctrl:'Governo controllato',ally:'Alleata',occ:'Ti ha sconfitto',col:'Colonia',vas:'Vassalla'};
 const BW=7,BH=9;
 let pick=null;
 const garrisons=()=>(S.riv||[]).reduce((a,r)=>a+(r.gar||0),0);
@@ -832,7 +834,7 @@ function makeBattle(){
   w.ms.forEach((m,n)=>put(0,m.t,m.hp,m.id,n));
   w.es.forEach((m,n)=>put(1,m.t,m.hp,m.id,n));
   const res=w.mr.map(m=>({...m,side:0})).concat(w.er.map(m=>({...m,side:1})));
-  w.bat={ter,units,res,round:1,quiet:0,foe:false,act:null,mor:[100,100],tact:'difesa',deploy:true,msg:'Schiera i manipoli nelle tue 3 file. Altri manipoli arriveranno come rinforzi, i più vicini per primi.',n0:[w.ms.length+w.mr.length,w.es.length+w.er.length],ally:false};
+  w.bat={ter,units,res,round:1,quiet:0,foe:false,act:null,mor:[100,100],tact:'difesa',deploy:true,msg:'Schiera i drappelli nelle tue 3 file. Altri drappelli arriveranno come rinforzi, i più vicini per primi.',n0:[w.ms.length+w.mr.length,w.es.length+w.er.length],ally:false};
 }
 function reinforce(bt){
   if(!bt.res||!bt.res.length)return;
@@ -879,7 +881,7 @@ function hurt(v,d){
 }
 function strike(a,v){
   const d=damage(a,v);animStrike(a,v,v.hp,d);hurt(v,d);S.war.bat.quiet=0;
-  S.war.bat.msg=U[a.t].n+(a.side?' nemica':'')+' colpisce '+U[v.t].n+(v.side?' nemica':'')+': -'+d+(v.hp?'':' · manipolo distrutto!');
+  S.war.bat.msg=U[a.t].n+(a.side?' nemica':'')+' colpisce '+U[v.t].n+(v.side?' nemica':'')+': -'+d+(v.hp?'':' · drappello distrutto!');
 }
 function checkEnd(){
   const bt=S.war.bat,alive=s=>bt.units.some(u=>u.side===s&&u.hp>0)||(bt.res||[]).some(m=>m.side===s);
@@ -889,7 +891,7 @@ function checkEnd(){
 }
 const LIMIT=60;
 const strength=s=>S.war.bat.units.filter(u=>u.side===s&&u.hp>0).reduce((a,u)=>a+u.hp,0);
-/* caselle che il manipolo v può colpire alla sua prossima mossa (un passo + uno sparo) */
+/* caselle che il drappello v può colpire alla sua prossima mossa (un passo + uno sparo) */
 function threat(v){
   const set=new Set(),spots=reach(v);
   for(let r=0;r<BH;r++)for(let c=0;c<BW;c++)if(spots.some(p=>canHit(v,{c,r},{c:p[0],r:p[1]})))set.add(key(c,r));
@@ -962,7 +964,7 @@ function enemyPlay(){
 }
 function passBack(text){
   const bt=S.war.bat;bt.foe=false;bt.round++;reinforce(bt);
-  bt.msg=(text||'Il nemico ha mosso un manipolo (cerchio viola).')+' — Tocca a te.';
+  bt.msg=(text||'Il nemico ha mosso un drappello (cerchio viola).')+' — Tocca a te.';
   if(bt.round>LIMIT){const won=S.war.def?strength(0)>=strength(1)*.6:strength(0)>strength(1)*1.3;finishBattle(won);afterBattle();return}
   save();drawWar();
 }
@@ -972,14 +974,14 @@ function applyLosses(){
   for(const u of bt.units){const q=(u.side?(rv.u||[]):S.units).find(x=>x.id===u.sid)||(u.side?null:alu.find(x=>x.id===u.sid));if(q)q.hp=u.hp}
   const dead=S.units.filter(x=>x.hp<=0).length,edead=(rv.u||[]).filter(x=>x.hp<=0).length;
   S.units=S.units.filter(x=>x.hp>0&&!x.gd);rv.u=(rv.u||[]).filter(x=>x.hp>0);
-  for(const j of hl){const al=S.riv[j],ad=(al.u||[]).filter(x=>x.hp<=0).length;al.u=(al.u||[]).filter(x=>x.hp>0);al.sol=Math.max(5,al.sol-ad*5);if(ad)log(RIVALS[j].n+' perde '+ad+' manipoli.')}
+  for(const j of hl){const al=S.riv[j],ad=(al.u||[]).filter(x=>x.hp<=0).length;al.u=(al.u||[]).filter(x=>x.hp>0);al.sol=Math.max(5,al.sol-ad*5);if(ad)log(RIVALS[j].n+' perde '+ad+' drappelli.')}
   const lost=Math.min(S.sol,dead*5),elost=edead*5;
   S.sol-=lost;S.pop-=lost;rv.sol=Math.max(5,rv.sol-elost);
   return{lost,elost};
 }
-/* vittoria lontano dalla città: cadono solo i manipoli, nessun bottino né trattato */
+/* vittoria lontano dalla città: cadono solo i drappelli, nessun bottino né trattato */
 function endSkirmish(){
-  log('Manipoli di '+RIVALS[S.war.i].n+' sconfitti lontano dalla città: per sottometterla attacca entro 3 caselle da essa.');
+  log('Drappelli di '+RIVALS[S.war.i].n+' sconfitti lontano dalla città: per sottometterla attacca entro 3 caselle da essa.');
   S.war=null;
 }
 function finishBattle(won){
@@ -990,14 +992,14 @@ function finishBattle(won){
   log((won?'Vittoria':'Sconfitta')+' contro '+name+'. Caduti: '+lost+' tuoi, '+elost+' nemici.');
   if(won&&w.far)endSkirmish();
   else if(won){w.won=true;
-    const loot=Math.min(Math.floor(rv.m*.25),1500);rv.m-=loot;S.m+=loot;log('Bottino: '+loot+' denari.');
-    if(S.pact&&S.pact.t===w.i){const sh=Math.floor(loot*.4);S.m-=sh;S.riv[S.pact.a].m+=sh;log('Quota di '+RIVALS[S.pact.a].n+': '+sh+' denari.')}
-    if(rv.status==='occ'){S.m+=rv.taken;const back=Math.min(rv.takenPop,Math.max(0,housing()-S.pop));S.pop+=back;log('Riconquista! Recuperati '+rv.taken+' denari e '+back+' cittadini.');rv.taken=0;rv.takenPop=0;rv.status=''}
+    const loot=Math.min(Math.floor(rv.m*.25),1500);rv.m-=loot;S.m+=loot;log('Bottino: '+loot+' fiorini.');
+    if(S.pact&&S.pact.t===w.i){const sh=Math.floor(loot*.4);S.m-=sh;S.riv[S.pact.a].m+=sh;log('Quota di '+RIVALS[S.pact.a].n+': '+sh+' fiorini.')}
+    if(rv.status==='occ'){S.m+=rv.taken;const back=Math.min(rv.takenPop,Math.max(0,housing()-S.pop));S.pop+=back;log('Riconquista! Recuperati '+rv.taken+' fiorini e '+back+' cittadini.');rv.taken=0;rv.takenPop=0;rv.status=''}
     if(w.def){S.war=null;rv.rel=15;toast('Città difesa!')}
   }else{
     const m=Math.floor(S.m*(w.def?.35:.2)),p=Math.max(0,Math.min(Math.floor(S.pop*(w.def?.15:.08)),S.pop-S.sol-awaySellers()-8));
     S.m-=m;S.pop-=p;rv.m+=m;rv.pop+=p;rv.taken+=m;rv.takenPop+=p;rv.status='occ';rv.rel=25;rv.gar=0;
-    log(name+' prende '+m+' denari e '+p+' cittadini. Allenati e riconquistali.');S.war=null;S.pact=null;
+    log(name+' prende '+m+' fiorini e '+p+' cittadini. Allenati e riconquistali.');S.war=null;S.pact=null;
   }
   trimWorkers();
 }
@@ -1006,7 +1008,7 @@ function treaty(kind){
   if(S.pact&&S.pact.t===w.i&&kind!=='sub'){toast('Con la tua alleata puoi solo sottomettere la città.');return}
   if(kind==='ctrl'&&homeSol()<5){toast('Serve una guarnigione di 5 soldati.');return}
   rv.gar=0;
-  if(kind==='loot'){const m=Math.floor(rv.m*.5);rv.m-=m;S.m+=m;S.f+=Math.floor(rv.st.f/2);rv.st.f/=2;rv.pop=Math.max(20,rv.pop-10);rv.status='';rv.rel=0;log('Saccheggio di '+name+': +'+m+' denari.')}
+  if(kind==='loot'){const m=Math.floor(rv.m*.5);rv.m-=m;S.m+=m;S.f+=Math.floor(rv.st.f/2);rv.st.f/=2;rv.pop=Math.max(20,rv.pop-10);rv.status='';rv.rel=0;log('Saccheggio di '+name+': +'+m+' fiorini.')}
   if(kind==='sub'){rv.status='sub';rv.rel=15;delete rv.lord;if(S.pact&&S.pact.t===w.i){rv.share=S.pact.a;log(name+' è sottomessa: il tributo sarà diviso con '+RIVALS[S.pact.a].n+'.');S.riv[S.pact.a].rel=100;S.pact=null}else log(name+' è sottomessa e pagherà un tributo.')}
   if(kind==='ctrl'){rv.status='ctrl';rv.gar=5;rv.rel=40;log(name+' ha ora un governo sotto il tuo controllo.')}
   if(kind==='ally'){rv.status='ally';rv.rel=85;log('Alleanza firmata con '+name+'.')}
@@ -1019,8 +1021,8 @@ function negotiate(kind){
   if(kind==='resa'){
     if(!w.def&&!w.far&&power(0)>power(1)*1.7){log(RIVALS[w.i].n+' si arrende senza combattere.');applyLosses();w.bat=null;w.n=0;w.won=true;rv.agr=false}
     else bt.msg='Il nemico rifiuta la resa: le tue forze non lo spaventano abbastanza.';
-  }else if(S.m>=300){applyLosses();S.m-=300;rv.m+=300;rv.rel=30;rv.agr=false;log('Pace con '+RIVALS[w.i].n+' (300 denari).');S.war=null;closeWar();refresh();return}
-  else bt.msg='Per la pace servono 300 denari.';
+  }else if(S.m>=300){applyLosses();S.m-=300;rv.m+=300;rv.rel=30;rv.agr=false;log('Pace con '+RIVALS[w.i].n+' (300 fiorini).');S.war=null;closeWar();refresh();return}
+  else bt.msg='Per la pace servono 300 fiorini.';
   save();drawWar();
 }
 function warDay(){
@@ -1042,7 +1044,7 @@ function warDay(){
 function autoDefeat(i){
   const rv=S.riv[i],m=Math.floor(S.m*.35),p=Math.max(0,Math.min(Math.floor(S.pop*.15),S.pop-S.sol-awaySellers()-8));
   S.m-=m;S.pop-=p;rv.m+=m;rv.pop+=p;rv.taken+=m;rv.takenPop+=p;rv.status='occ';rv.rel=30;S.raid=null;
-  log('Senza difese: '+RIVALS[i].n+' prende '+m+' denari e '+p+' cittadini.');trimWorkers();
+  log('Senza difese: '+RIVALS[i].n+' prende '+m+' fiorini e '+p+' cittadini.');trimWorkers();
 }
 /* blocca la fine del giorno se c'è una decisione militare da prendere */
 function warBlocks(){
@@ -1058,7 +1060,7 @@ function startTruce(){
   const w=S.war,bt=w&&w.bat;if(!bt||w.truce||!canTruce(bt))return;
   w.truce=TRUCE;bt.truceAt=bt.round;bt.truces=(bt.truces||0)+1;
   log('Tregua con '+RIVALS[w.i].n+' per '+TRUCE+' giorni. La battaglia è sospesa.');
-  closeWar();tab='esercito';refresh();toast('Tregua: hai '+TRUCE+' giorni. Riprendi quando vuoi da Legioni.');
+  closeWar();tab='esercito';refresh();toast('Tregua: hai '+TRUCE+' giorni. Riprendi quando vuoi da Milizie.');
 }
 function resumeWar(){
   if(!S.war||!S.war.bat)return;
@@ -1097,7 +1099,7 @@ function drawWar(){
   f.innerHTML=`<p>${esc(bt.msg)}</p>`+(bt.deploy?
     `<div class="sel">${Object.keys(TACT).map(t=>`<button data-a="tact" data-v="${t}" class="${bt.tact===t?'on':''}">${TACT[t].n}<br><small>${TACT[t].d}</small></button>`).join('')}</div><div class="acts">${btn('fight','⚔ Inizia battaglia')}${w.def||w.far?'':btn('neg','Chiedi la resa','resa')}${btn('truce','⏸ Tregua','',!canTruce(bt))}${btn('neg','Pace (300)','tregua')}</div>`:
     `<div class="acts">${btn('done','✔ Concludi mossa','',!bt.act||bt.foe)}${bt.units.some(u=>!u.side&&u.hp>0)?'':btn('pass','⏭ Passa il turno','',!!bt.act||bt.foe)}${btn('undo','↶ Annulla passo','',!bt.act||!bt.act.from||bt.foe)}${btn('advise','💡 Consiglio','',!!bt.act||bt.foe)}${btn('zones',bt.zones?'Nascondi tiro':'👁 Tiro nemico')}${btn('truce','⏸ Tregua','',!canTruce(bt))}${btn('flee','Ritirata','',bt.foe)}</div>
-    <p><small>Una mossa a testa, con un solo manipolo: <b>passo + sparo</b> oppure <b>due passi</b>. Pallino rosso = lì il nemico può colpirti. Alla mossa ${LIMIT} ${w.def?'vince chi difende se ha retto':'vinci solo se sei nettamente più forte'}.</small></p>`);
+    <p><small>Una mossa a testa, con un solo drappello: <b>passo + sparo</b> oppure <b>due passi</b>. Pallino rosso = lì il nemico può colpirti. Alla mossa ${LIMIT} ${w.def?'vince chi difende se ha retto':'vinci solo se sei nettamente più forte'}.</small></p>`);
   drawField();
 }
 function drawField(){
@@ -1129,10 +1131,10 @@ function drawField(){
     const el=(a,b,rx,ry,f)=>{x2.fillStyle=f;x2.beginPath();x2.ellipse(a,b,rx,ry,0,0,7);x2.fill()},rc=(a,b,w_,h_,f)=>{x2.fillStyle=f;x2.fillRect(a,b,w_,h_)};
     
     el(0,6,14,5,'rgba(0,0,0,.35)');el(0,4,13,5,col);
-    if(u.t==='f')for(const a of[-6,0,6]){rc(a-2,-6,4,9,col);el(a,-8,2.6,2.6,'#f0c8a0');rc(a-2.8,-11,5.6,2.2,'#c0302a');rc(a-4.6,-4,3,8,'#a8281e');rc(a-3.8,-1.4,1.4,2.6,'#e0b020');rc(a+2,-13,1,16,dark)}
-    if(u.t==='b'){for(const a of[-10,-5,3,8])rc(a,3,2,7,'#4a2e18');el(0,0,12,6,'#7a4a28');x2.fillStyle='#7a4a28';x2.beginPath();x2.moveTo(8,-2);x2.lineTo(12,-11);x2.lineTo(16,-9);x2.lineTo(12,2);x2.fill();el(15,-9,3.4,2.2,'#7a4a28');rc(-6,-8,3,7,'#a8281e');rc(-2,-12,4,10,col);el(0,-14,2.6,2.6,'#f0c8a0');rc(-3,-17,6,2.6,'#c8a030');x2.strokeStyle=dark;x2.lineWidth=1.6;x2.beginPath();x2.moveTo(3,-8);x2.lineTo(20,-16);x2.stroke()}
-    if(u.t==='a'){el(-7,6,4.2,4.2,'#3a2a1a');el(7,6,4.2,4.2,'#3a2a1a');rc(-10,0,20,4,'#8a5a30');rc(-7,-8,2.4,9,'#7a4a24');rc(5,-8,2.4,9,'#7a4a24');rc(-7,-9,14,2.4,'#7a4a24');x2.strokeStyle='#5a3418';x2.lineWidth=3;x2.beginPath();x2.moveTo(-6,0);x2.lineTo(8,-15);x2.stroke();el(8.5,-16,3,2.4,'#444');x2.strokeStyle='#d8c8a0';x2.lineWidth=.8;x2.beginPath();x2.moveTo(-6,-8);x2.lineTo(6,2);x2.stroke()}
-    if(u.t==='d'){for(const a of[-7,-2,2,6])rc(a,3,1.6,6,'#6a4a2a');el(0,1,9,4.5,'#c8a070');x2.fillStyle='#c8a070';x2.beginPath();x2.moveTo(6,-1);x2.lineTo(9,-8);x2.lineTo(12,-6);x2.lineTo(9,2);x2.fill();el(11.5,-6.5,2.8,1.8,'#c8a070');rc(-1.5,-9,3,8,col);el(0,-11,2.2,2.2,'#f0c8a0');x2.strokeStyle=dark;x2.lineWidth=1.2;x2.beginPath();x2.moveTo(-6,-14);x2.lineTo(6,-2);x2.moveTo(-3,-15);x2.lineTo(9,-3);x2.stroke()}
+    if(u.t==='f')for(const a of[-6,0,6]){rc(a-2,-6,4,9,col);el(a,-8,2.6,2.6,'#f0c8a0');rc(a-2.8,-11,5.6,1.8,'#9aa0aa');rc(a-4.6,-4,3,7,'#3a5ab0');rc(a-4.1,-2.6,2,1.2,'#e0b020');rc(a+2,-14,1,17,dark);rc(a+1.6,-16,1.8,2.4,'#ccd')}
+    if(u.t==='b'){for(const a of[-10,-5,3,8])rc(a,3,2,7,'#4a3a2a');el(0,0,12,6,'#5a4a3a');rc(-8,-3,16,5,col);x2.fillStyle='#5a4a3a';x2.beginPath();x2.moveTo(8,-2);x2.lineTo(12,-11);x2.lineTo(16,-9);x2.lineTo(12,2);x2.fill();el(15,-9,3.4,2.2,'#5a4a3a');rc(-2,-12,4,10,'#a8a8b0');rc(-3,-17,6,4.5,'#c8c8d0');rc(-1,-15.5,2,1,'#222');x2.strokeStyle=dark;x2.lineWidth=1.6;x2.beginPath();x2.moveTo(3,-8);x2.lineTo(20,-16);x2.stroke();rc(15,-18,5,3,col)}
+    if(u.t==='a'){el(-7,6,4.2,4.2,'#3a2a1a');el(7,6,4.2,4.2,'#3a2a1a');rc(-10,2,20,4,'#6a4a2a');rc(-8,-4,18,6,'#3a3a40');rc(9,-5,3,8,'#2a2a30');rc(-9,-3,3,4,'#5a5a62');el(13,-8,3,2.2,'rgba(210,210,210,.65)');el(16,-11,2.2,1.6,'rgba(210,210,210,.45)')}
+    if(u.t==='d'){for(const a of[-7,-2,2,6])rc(a,3,1.6,6,'#6a4a2a');el(0,1,9,4.5,'#b89060');x2.fillStyle='#b89060';x2.beginPath();x2.moveTo(6,-1);x2.lineTo(9,-8);x2.lineTo(12,-6);x2.lineTo(9,2);x2.fill();el(11.5,-6.5,2.8,1.8,'#b89060');rc(-1.5,-9,3,8,col);el(0,-11,2.2,2.2,'#f0c8a0');rc(-2.4,-14,4.8,1.8,'#889');x2.strokeStyle=dark;x2.lineWidth=1.3;x2.beginPath();x2.arc(-6,-7,6,-1.1,1.1);x2.stroke();x2.lineWidth=.7;x2.beginPath();x2.moveTo(-3.2,-11.2);x2.lineTo(-3.2,-2.8);x2.stroke()}
     x2.globalAlpha=1;rc(-12,10,24,4,'#300');rc(-12,10,24*v.hp/100,4,u.side?'#ff7a5a':'#6ee86e');
     x2.font='bold 9px system-ui';x2.fillStyle='#fff';x2.fillText(U[u.t].i,-13,-10);
     x2.restore();
@@ -1199,10 +1201,10 @@ function afterBattle(){
 const WACT={
   treaty(k){treaty(k);return true},
   tact(t){S.war.bat.tact=t},
-  fight(){const bt=S.war.bat;bt.deploy=false;bt.msg='Muovi tu per primo: scegli UN manipolo.';pick=null;spy=null},
+  fight(){const bt=S.war.bat;bt.deploy=false;bt.msg='Muovi tu per primo: scegli UN drappello.';pick=null;spy=null},
   neg(k){negotiate(k);return true},
   done(){if(S.war.bat.act&&!S.war.bat.foe)endActivation();return true},
-  pass(){const bt=S.war.bat;if(bt.act||bt.foe)return true;bt.msg='Nessun manipolo in campo: aspetti i rinforzi.';endActivation();return true},
+  pass(){const bt=S.war.bat;if(bt.act||bt.foe)return true;bt.msg='Nessun drappello in campo: aspetti i rinforzi.';endActivation();return true},
   undo(){undoStep()},
   advise(){advise()},
   zones(){S.war.bat.zones=!S.war.bat.zones},
@@ -1222,10 +1224,10 @@ function warPanel(){
   let h='<h3>Guerra e diplomazia</h3><div class="acts">'+btn('table','🏛 Tavolo delle trattative')+'</div>';
   {const n=S.riv.filter(r=>r.status==='col'&&(r.mor??80)<50).length;if(n)h+=`<p class="neg">⚠ ${n} ${n>1?'colonie scontente':'colonia scontenta'}: apri il Tavolo → Colonie.</p>`}
   if(S.pact)h+=`<p>⚔ Patto con ${RIVALS[S.pact.a].n} contro ${RIVALS[S.pact.t].n}: scade tra ${S.pact.until-S.turn} g.</p>`;
-  if(S.war&&S.war.truce)h+=`<p class="pos">⏸ Tregua con ${RIVALS[S.war.i].n}: ancora ${S.war.truce} giorni. I manipoli si curano (anche i suoi) e i soldati restano al fronte.</p><div class="acts">${btn('resume','⚔ Riprendi la battaglia')}${btn('peace','Firma la pace (300)','',S.m<300)}</div>`;
+  if(S.war&&S.war.truce)h+=`<p class="pos">⏸ Tregua con ${RIVALS[S.war.i].n}: ancora ${S.war.truce} giorni. I drappelli si curano (anche i suoi) e i soldati restano al fronte.</p><div class="acts">${btn('resume','⚔ Riprendi la battaglia')}${btn('peace','Firma la pace (300)','',S.m<300)}</div>`;
   else if(S.war)h+=`<p>Campagna contro ${RIVALS[S.war.i].n}: ${S.war.bat||S.war.won?'in attesa dei tuoi ordini':'in marcia, '+S.war.left+' giorni'}.</p>${S.war.bat||S.war.won?`<div class="acts">${btn('warOpen','Apri il campo')}</div>`:''}`;
-  S.riv.forEach((r,i)=>{h+=`<div class="row"><span><b>${RIVALS[i].n}</b> · ${STATUS[r.status]}${r.status==='vas'&&RIVALS[r.lord]?' di '+RIVALS[r.lord].n:''}${r.status==='sub'&&r.share!==undefined?' · tributo diviso con '+RIVALS[r.share].n:''}<br><small>Terre ${r.land?r.land.length:0} · Soldati ${r.sol} · Manipoli ${r.u?r.u.length:0} · Rapporti ${mood(r.rel)}${['col','vas'].includes(r.status)?' · Morale '+Math.round(r.mor??80):''}${r.agr?' · <b class="neg">in marcia contro di te</b>':''}</small></span>${r.status==='col'?'':allyBtn(i)}${btn('drill','Manovre',i,r.rel<50||S.m<150||homeSol()<5||S.xp>=100)}${['sub','ctrl'].includes(r.status)?btn('annex','🏳 Annetti (1000)',i,S.m<1000||!!(S.war&&S.war.i===i)):''}${r.status==='col'?btn('levy','Prendi 5 soldati',i,!canLevy(i))+'<small>Tributo '+colTax(r)+' al giorno</small>':''}${btn('go','📍 Mappa',RIVALS[i].c+':'+RIVALS[i].r)}</div>`});
-  return h+'<p><small>Manovre congiunte (150 denari): +10 esperienza e +3 rapporti. Servono 5 soldati e rapporti di almeno 50/100.<br>Annessione: solo città sottomesse o con governo controllato. Le terre delle colonie diventano tue; ogni colonia ha un morale e, se resta a 0 per 10 giorni, si ribella. I soldati presi da una colonia richiedono posto in accampamento e paga.<br>Alleanza: serve che i rapporti siano almeno 60 (commercia e invia doni per migliorarli).</small></p>';
+  S.riv.forEach((r,i)=>{h+=`<div class="row"><span><b>${RIVALS[i].n}</b> · ${STATUS[r.status]}${r.status==='vas'&&RIVALS[r.lord]?' di '+RIVALS[r.lord].n:''}${r.status==='sub'&&r.share!==undefined?' · tributo diviso con '+RIVALS[r.share].n:''}<br><small>Terre ${r.land?r.land.length:0} · Soldati ${r.sol} · Drappelli ${r.u?r.u.length:0} · Rapporti ${mood(r.rel)}${['col','vas'].includes(r.status)?' · Morale '+Math.round(r.mor??80):''}${r.agr?' · <b class="neg">in marcia contro di te</b>':''}</small></span>${r.status==='col'?'':allyBtn(i)}${btn('drill','Manovre',i,r.rel<50||S.m<150||homeSol()<5||S.xp>=100)}${['sub','ctrl'].includes(r.status)?btn('annex','🏳 Annetti (1000)',i,S.m<1000||!!(S.war&&S.war.i===i)):''}${r.status==='col'?btn('levy','Prendi 5 soldati',i,!canLevy(i))+'<small>Tributo '+colTax(r)+' al giorno</small>':''}${btn('go','📍 Mappa',RIVALS[i].c+':'+RIVALS[i].r)}</div>`});
+  return h+'<p><small>Manovre congiunte (150 fiorini): +10 esperienza e +3 rapporti. Servono 5 soldati e rapporti di almeno 50/100.<br>Annessione: solo città sottomesse o con governo controllato. Le terre delle colonie diventano tue; ogni colonia ha un morale e, se resta a 0 per 10 giorni, si ribella. I soldati presi da una colonia richiedono posto nel fortilizio e paga.<br>Alleanza: serve che i rapporti siano almeno 60 (commercia e invia doni per migliorarli).</small></p>';
 }
 
 
@@ -1234,18 +1236,18 @@ const DIFF=[{n:'Facile',atk:.7,grow:.5,mor:.4},{n:'Normale',atk:.82,grow:1,mor:.
 const diff=()=>DIFF[S.diff??1];
 const foodCap=()=>500+count('fatt')*150+count('alle')*100;
 const GOALS=[
- ['casa','Costruisci una nuova insula',()=>count('casa')>4,80],
+ ['casa','Costruisci una nuova casa',()=>count('casa')>4,80],
  ['mini','Apri una miniera',()=>count('mini')>0,120],
- ['fabb','Avvia un\'officina',()=>count('fabb')>0,150],
+ ['fabb','Avvia una fucina',()=>count('fabb')>0,150],
  ['trade','Concludi uno scambio con un\'altra città',()=>S.log.some(l=>l.includes('Rientrata da')),150],
  ['ally1',"Stringi un'alleanza pacifica",()=>S.riv.some(r=>r.status==='ally'),300],
  ['pop','Raggiungi 80 abitanti',()=>S.pop>=80,250],
  ['army','Arruola 20 soldati',()=>S.sol>=20,250],
  ['win','Vinci contro una città',()=>S.riv.some(r=>['sub','ctrl','col'].includes(r.status))||S.log.some(l=>l.includes('Vittoria contro')),500],
- ['rich','Accumula 10.000 denari',()=>S.m>=10000,500],
+ ['rich','Accumula 10.000 fiorini',()=>S.m>=10000,500],
  ['dom','Lega a te 6 città',()=>S.riv.filter(linked).length>=6,2000],
  ['col1','Annetti la prima colonia',()=>colonies()>=1,1000],
- ['rich2','Accumula 500.000 denari',()=>S.m>=500000,2000],
+ ['rich2','Accumula 500.000 fiorini',()=>S.m>=500000,2000],
  ['pop2','Raggiungi 3000 abitanti',()=>S.pop>=3000,3000],
  ['col5','Possiedi 5 colonie',()=>colonies()>=5,5000],
  ['dom2','Lega a te tutte le 11 città',()=>S.riv.every(linked),10000],
@@ -1254,7 +1256,7 @@ const linked=r=>['sub','ctrl','ally','col'].includes(r.status);
 const colonies=()=>S.riv.filter(r=>r.status==='col').length;
 const colTax=r=>Math.floor((30+r.pop*.9)*(inKing(r)?1.15:1)*moraleFactor(r));
 const canLevy=i=>{const r=S.riv[i];return r.status==='col'&&r.sol>=10&&S.sol+5<=barracks()};
-/* i manipoli richiamati marciano fino al tuo territorio e rientrano in città */
+/* i drappelli richiamati marciano fino al tuo territorio e rientrano in città */
 function marchHome(){
   if(S.war)return;
   for(const u of S.units){if(!u.home)continue;
@@ -1265,13 +1267,13 @@ function marchHome(){
 const score=()=>Math.floor(S.pop+S.m/100+S.sol*2+colonies()*2000+S.riv.filter(r=>linked(r)&&r.status!=='col').length*500+S.goals.length*300+(S.wonDay?Math.max(0,10000-S.wonDay*2):0));
 function showScore(title){
   let e=$('score');if(!e){e=document.body.appendChild(document.createElement('div'));e.id='score'}
-  e.innerHTML=`<div><h2>${title||'🏆 Il tuo punteggio'}</h2><p class="big">${score()}</p><p>Giorno ${S.turn}${S.wonDay?' · Vittoria al giorno '+S.wonDay:''}</p><p>Città legate: ${S.riv.filter(linked).length}/${RIVALS.length} · Colonie: ${colonies()}</p><p>Abitanti ${S.pop} · Soldati ${S.sol} · Denari ${S.m}</p><p>Obiettivi ${S.goals.length}/${GOALS.length} · Difficoltà ${diff().n}</p><button>Continua a giocare</button></div>`;
+  e.innerHTML=`<div><h2>${title||'🏆 Il tuo punteggio'}</h2><p class="big">${score()}</p><p>Giorno ${S.turn}${S.wonDay?' · Vittoria al giorno '+S.wonDay:''}</p><p>Città legate: ${S.riv.filter(linked).length}/${RIVALS.length} · Colonie: ${colonies()}</p><p>Abitanti ${S.pop} · Soldati ${S.sol} · Fiorini ${S.m}</p><p>Obiettivi ${S.goals.length}/${GOALS.length} · Difficoltà ${diff().n}</p><button>Continua a giocare</button></div>`;
   e.style.display='flex';e.querySelector('button').onclick=()=>e.style.display='none';
 }
 function checkGoals(){
   for(const[id,n,ok,prize]of GOALS)if(!S.goals.includes(id)&&ok()){
-    S.goals.push(id);S.m+=prize;if(id==='dom2'||id==='empire'){S.wonDay??=S.turn;setTimeout(()=>showScore(id==='empire'?'👑 Hai creato un impero!':'👑 Vittoria finale!'),80)}log('🏆 Obiettivo: '+n+' (+'+prize+' denari).');sfx('goal');
-    setTimeout(()=>toast('🏆 '+n+': +'+prize+' denari'),60);
+    S.goals.push(id);S.m+=prize;if(id==='dom2'||id==='empire'){S.wonDay??=S.turn;setTimeout(()=>showScore(id==='empire'?'👑 Hai creato un impero!':'👑 Vittoria finale!'),80)}log('🏆 Obiettivo: '+n+' (+'+prize+' fiorini).');sfx('goal');
+    setTimeout(()=>toast('🏆 '+n+': +'+prize+' fiorini'),60);
   }
 }
 function viewGoals(){
@@ -1281,7 +1283,7 @@ function viewGoals(){
 
 /* suoni sintetizzati */
 let AC=null,mute=false;
-try{mute=(localStorage.getItem('imperium2roma_mute'))==='1'}catch(e){}
+try{mute=(localStorage.getItem('imperium2medio_mute'))==='1'}catch(e){}
 function tone(f,d,type,vol,when=0,to){
   const o=AC.createOscillator(),a=AC.createGain(),t=AC.currentTime+when;
   o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);
@@ -1379,14 +1381,14 @@ function checkDeath(){
     if(!S.emperor||S.turn-S.emperor<DEATH.days)return;
     if(!S.riv.every(r=>r.status==='col'&&(r.mor??80)>=DEATH.mor))return;
     if(!['m','c','w','f','g'].every(p=>S[p]>=DEATH[p]))return;
-    S.dead=S.turn;log('✝ L’Imperatore muore dopo '+(S.turn-S.emperor)+' giorni di dominio.');
+    S.dead=S.turn;log('✝ L’Imperatore muore dopo '+(S.turn-S.emperor)+' giorni di regno.');
   }
   let e=$('score');if(!e){e=document.body.appendChild(document.createElement('div'));e.id='score'}
-  e.innerHTML='<div><h2>✝ Sei morto</h2><p>Sei morto, ma sei stato un bravo imperatore, quindi non è finita per te.</p><button>Vai nell’aldilà</button></div>';
-  e.style.display='flex';e.querySelector('button').onclick=()=>{location.href='zgmimperium3.html'};
+  e.innerHTML='<div><h2>✝ Sei morto</h2><p>Sei morto, ma sei stato un grande imperatore: il tuo spirito rinascerà nell’epoca moderna.</p><button>Rinasci ai giorni nostri</button></div>';
+  e.style.display='flex';e.querySelector('button').onclick=()=>{location.href='imperium2.html'};
 }
 function checkEmperor(){
-  if(S.emperor&&colonies()<RIVALS.length){S.emperor=0;S.pal=null;S.deleg=[];log('👑 Hai perso una colonia: l\'Impero si dissolve e il Palazzo Imperiale cade in rovina. Dovrai riconquistare tutte le città, avere un milione di denari e oltre 1000 soldati per ricostruirlo.');toast('L\'Impero è dissolto!');return}
+  if(S.emperor&&colonies()<RIVALS.length){S.emperor=0;S.pal=null;S.deleg=[];log('👑 Hai perso una colonia: l\'Impero si dissolve e il Palazzo Imperiale cade in rovina. Dovrai riconquistare tutte le città, avere un milione di fiorini e oltre 1000 soldati per ricostruirlo.');toast('L\'Impero è dissolto!');return}
   if(S.emperor||colonies()<RIVALS.length||S.m<1000000||S.sol<=1000)return;
   S.emperor=S.turn;log('👑 Sei stato proclamato IMPERATORE! I cittadini sono ora tuoi sudditi.');sfx('goal');
   setTimeout(()=>banner('👑 Sei Imperatore!','I cittadini sono ora i tuoi <b>sudditi</b>.<br>A metà mappa ti aspetta la zona imperiale: costruisci lì il tuo palazzo.'),100);
@@ -1417,7 +1419,7 @@ function empireTurn(){
     S.m+=m;S.g+=g;money+=m;goods+=g;arrived.push(RIVALS[d.i].n);
   }
   S.deleg=S.deleg.filter(d=>!d.done);
-  if(arrived.length){log('🎉 Festa a palazzo! Omaggio di '+arrived.join(', ')+': +'+money+' denari e +'+goods+' merci.');party=now()+5000;sfx('goal')}
+  if(arrived.length){log('🎉 Festa a palazzo! Omaggio di '+arrived.join(', ')+': +'+money+' fiorini e +'+goods+' merci.');party=now()+5000;sfx('goal')}
   if(S.turn+1>=S.pal.next){S.turn++;sendDelegations();S.turn--}
 }
 function sendHome(){
@@ -1426,7 +1428,7 @@ function sendHome(){
 }
 function imperialPanel(){
   let h='<h3>👑 Impero</h3>'+kingdomLine();
-  if(!S.emperor)return h+`<p>Per diventare Imperatore:<br>${colonies()===RIVALS.length?'✅':'◻'} tutte le città colonie (${colonies()}/${RIVALS.length})<br>${S.m>=1000000?'✅':'◻'} un milione di denari<br>${S.sol>1000?'✅':'◻'} più di 1000 soldati (${S.sol})</p>`;
+  if(!S.emperor)return h+`<p>Per diventare Imperatore:<br>${colonies()===RIVALS.length?'✅':'◻'} tutte le città colonie (${colonies()}/${RIVALS.length})<br>${S.m>=1000000?'✅':'◻'} un milione di fiorini<br>${S.sol>1000?'✅':'◻'} più di 1000 soldati (${S.sol})</p>`;
   if(!S.pal)return h+`<p>Sei Imperatore. Costruisci il palazzo nella zona imperiale.<br><small>${costTxt(PAL_COST)}</small></p><div class="acts">${btn('palace','🏛 Costruisci il palazzo','',!canPalace())}${btn('go','📍 Zona imperiale',PAL.c+':'+PAL.r)}</div>`;
   const stay=S.deleg.filter(d=>d.st==='stay'),way=S.deleg.filter(d=>d.st==='go');
   h+=`<p>Prossime delegazioni tra ${Math.max(0,S.pal.next-S.turn)} giorni.</p>`;
@@ -1466,9 +1468,9 @@ function drawImperial(){
 
 /* ---------- FIUME, SPORT E BUONUMORE ---------- */
 const EVENTS={
- torneo:{n:'🏟 Ludi pubblici',cost:{m:500,c:200},need:['campo','stad'],hint:'una palestra o un anfiteatro',up:15},
+ torneo:{n:'🏇 Torneo di cavalieri',cost:{m:500,c:200},need:['campo','stad'],hint:'un campo di giostra o una cattedrale',up:15},
  regata:{n:'🚣 Regata sul fiume',cost:{m:800,c:100},need:['pesc','porto'],hint:'un pontile o un porto fluviale',up:15},
- sagra:{n:'🍷 Saturnali',cost:{m:300,c:400},need:null,up:8}};
+ sagra:{n:'🎪 Fiera di paese',cost:{m:300,c:400},need:null,up:8}};
 const mood0=()=>S.joy??50;
 const joyTarget=()=>Math.min(100,50+Math.min(20,count('campo')*4)+Math.min(45,list('stad').filter(k=>S.b[k].w>0).length*15));
 const joyBonus=()=>Math.max(0,mood0()-50)/500;   // fino a +10%
@@ -1513,7 +1515,7 @@ const GOV=['🧔','👸','🧙','🤴','🧑‍🌾','👩‍⚖️','🧓','�
 let TB={tab:'ally',a:null,b:null,who:null,msg:'',ex:null};
 const nm=i=>RIVALS[i].n;
 const say=(i,t,ex)=>{TB.who=i;TB.msg=t;TB.ex=ex||null};
-const talk=i=>({Ostile:'Che vuoi, straniero?',Fredda:'Parla, ma sii breve.',Neutrale:'Ti ascolto, Governatore.',Cordiale:'Sei il benvenuto al mio tavolo.',Amica:'Amico mio! Siediti, parliamo.'})[mood(S.riv[i].rel)];
+const talk=i=>({Ostile:'Che vuoi, straniero?',Fredda:'Parla, ma sii breve.',Neutrale:'Ti ascolto, Signore.',Cordiale:'Sei il benvenuto al mio tavolo.',Amica:'Amico mio! Siediti, parliamo.'})[mood(S.riv[i].rel)];
 const cityCells=i=>{const p=RIVALS[i];return[key(p.c,p.r),...neigh(p.c,p.r).map(n=>key(...n)),...(S.riv[i].land||[])]};
 /* grafo dei confini: quali territori si toccano */
 function kGraph(){
@@ -1545,14 +1547,14 @@ function checkKingdoms(){
     if(seen.size>=KMIN)out.push({lord:L,members:[...seen]});
   }
   const old=(S.kn||[]).map(k=>k.lord);S.kn=out;
-  S.riv.forEach((r,i)=>{if(r.pactTrade&&!out.some(k=>k.lord===i)){delete r.pactTrade;log('Il patto commerciale con '+nm(i)+' decade: il suo dominio non esiste più.')}});
+  S.riv.forEach((r,i)=>{if(r.pactTrade&&!out.some(k=>k.lord===i)){delete r.pactTrade;log('Il patto commerciale con '+nm(i)+' decade: il suo regno non esiste più.')}});
   for(const k of out)if(!old.includes(k.lord)){
-    if(k.lord==='m'){log('🏰 Nasce il tuo DOMINIO con '+k.members.length+' colonie confinanti!');sfx('goal');setTimeout(()=>banner('🏰 Hai fondato un dominio!','Le colonie <b>confinanti</b> col tuo territorio formano un dominio: i loro tributi crescono del 15%.'),100)}
-    else log('Dispacci: nasce il Dominio di '+nm(k.lord)+' ('+k.members.length+' città).');
+    if(k.lord==='m'){log('🏰 Nasce il tuo REGNO con '+k.members.length+' colonie confinanti!');sfx('goal');setTimeout(()=>banner('🏰 Hai fondato un regno!','Le colonie <b>confinanti</b> col tuo territorio formano un regno: i loro tributi crescono del 15%.'),100)}
+    else log('Dispacci: nasce il Regno di '+nm(k.lord)+' ('+k.members.length+' città).');
   }
-  for(const o of old)if(!out.some(k=>k.lord===o))log(o==='m'?'Il tuo Dominio si è sciolto: non ci sono più 5 colonie confinanti.':'Dispacci: il Dominio di '+nm(o)+' si disgrega.');
+  for(const o of old)if(!out.some(k=>k.lord===o))log(o==='m'?'Il tuo Regno si è sciolto: non ci sono più 5 colonie confinanti.':'Dispacci: il Regno di '+nm(o)+' si disgrega.');
 }
-/* le città indipendenti si conquistano tra loro: nascono altri domini */
+/* le città indipendenti si conquistano tra loro: nascono altri regni */
 function aiConquest(){
   if(S.turn<150||Math.random()>.012)return;
   const E=kGraph(),free=i=>S.riv[i].status==='',pairs=[];
@@ -1570,7 +1572,7 @@ function aiConquest(){
   if(!pairs.length)return;
   const[L,t]=pairs[Math.floor(Math.random()*pairs.length)];
   Object.assign(S.riv[t],{status:'vas',lord:L,agr:false,mor:70});S.riv[L].sol+=3;
-  log('Dispacci: '+nm(L)+' sottomette '+nm(t)+' e la rende cliente.');
+  log('Dispacci: '+nm(L)+' sottomette '+nm(t)+' e la rende vassalla.');
 }
 /* patto d'attacco: le truppe dell'alleata marciano verso la città bersaglio */
 function allyProposal(){
@@ -1598,7 +1600,7 @@ function drawPact(){
 }
 function kingdomLine(){
   const k=myKing(),conn=S.kconn||[],iso=S.riv.map((_,i)=>i).filter(i=>S.riv[i].status==='col'&&!conn.includes(i));
-  let h=k?`<p>🏰 <b>Il tuo Dominio</b>: ${k.members.map(nm).join(', ')} (tributi +15%).</p>`:`<p>🏰 Dominio: servono ${KMIN} colonie il cui territorio sia <b>confinante</b> col tuo (collegate: ${conn.length}/${KMIN}).</p>`;
+  let h=k?`<p>🏰 <b>Il tuo Regno</b>: ${k.members.map(nm).join(', ')} (tributi +15%).</p>`:`<p>🏰 Regno: servono ${KMIN} colonie il cui territorio sia <b>confinante</b> col tuo (collegate: ${conn.length}/${KMIN}).</p>`;
   if(iso.length)h+=`<p><small>Colonie non ancora confinanti (solo colonie): ${iso.map(nm).join(', ')}. Espandi il territorio fino a toccarle.</small></p>`;
   return h;
 }
@@ -1606,7 +1608,7 @@ function kingdomLine(){
 const moraleRate=i=>{const r=S.riv[i],cap=r.status==='vas'&&RIVALS[r.lord]?RIVALS[r.lord]:HOME;let k=.08+dist(RIVALS[i],cap)*.009;if(r.status==='col'&&inKing(r))k*=.6;if(r.status==='col'&&S.pal)k*=.8;if(r.status==='col')k*=diff().mor;return k};
 const upkeep=r=>r.status==='col'&&(r.mor??80)<25?15:0;
 const moraleFactor=r=>{const m=r.mor??80;return m<50?Math.max(.1,m/50):1};
-const REQN={m:'denari',c:'viveri',g:'merci'};
+const REQN={m:'fiorini',c:'derrate',g:'merci'};
 function returnLand(i){
   const r=S.riv[i];let n=0;
   for(const k of r.tkl||[])if(S.own[k]&&!PZ.has(k)&&LAND[k]===undefined){delete S.own[k];delete S.b[k];(r.land??=[]).push(k);LAND[k]=i;n++}
@@ -1634,13 +1636,13 @@ function rebel(i){
   log(mine?'🔥 La colonia '+nm(i)+' si ribella e si dichiara indipendente!':'Dispacci: '+nm(i)+' si ribella a '+nm(lord)+' e torna indipendente.');
   if(mine)toast(nm(i)+' si è ribellata!');
 }
-/* liberazione: free = indipendente e riconoscente, strip = requisisci denari e soldati, give = dono a un'altra capitale */
+/* liberazione: free = indipendente e riconoscente, strip = requisisci fiorini e soldati, give = dono a un'altra capitale */
 function releaseColony(i,mode,L){
   const r=S.riv[i];if(r.status!=='col')return false;
   const back=returnLand(i);let msg='';
   if(mode==='strip'){
     const m=Math.floor(r.m*.5),n=Math.max(0,Math.min(Math.floor(r.sol*.2),barracks()-S.sol));
-    r.m-=m;S.m+=m;r.sol-=n;r.pop=Math.max(5,r.pop-n);S.sol+=n;S.pop+=n;syncRival(i);msg=' Hai requisito '+m+' denari e '+n+' soldati.';
+    r.m-=m;S.m+=m;r.sol-=n;r.pop=Math.max(5,r.pop-n);S.sol+=n;S.pop+=n;syncRival(i);msg=' Hai requisito '+m+' fiorini e '+n+' soldati.';
   }
   delete r.req;delete r.share;r.zero=0;
   if(mode==='give'){Object.assign(r,{status:'vas',lord:L,mor:70,rel:60,agr:false});S.riv[L].rel=Math.min(100,S.riv[L].rel+15);S.riv[L].sol+=3;
@@ -1655,9 +1657,9 @@ function colonyPanel(i){
   const r=S.riv[i],m=Math.round(r.mor??80);
   let h=`<p><b>${nm(i)}</b>: morale <b>${m}/100</b> (−${moraleRate(i).toFixed(2)} al giorno, distanza ${dist(RIVALS[i],HOME)}) · tributo ${colTax(r)} al giorno${upkeep(r)?' · <b class="neg">spese −'+upkeep(r)+'</b>':''}${m<50?'<br><b class="neg">Scontenta: rende meno'+(m<25?' e costa':'')+(m<=0?' · sta per ribellarsi!':'')+'</b>':''}</p>`;
   if(r.req)h+=`<p>⚠ Chiede <b>${r.req.q} ${REQN[r.req.t]}</b> (entro ${Math.max(0,r.req.until-S.turn)} g.)</p><div class="acts">${btn('colreq','Accontenta la richiesta',i,S[r.req.t]<r.req.q)}</div>`;
-  h+=`<div class="acts">${btn('colfesta','🎪 Festa nella colonia (500 denari, 200 viveri) +30',i,!festaOk(i))}${btn('colsoldi','💰 Dona 1000 denari +20',i,S.m<SOLDI)}</div>`;
+  h+=`<div class="acts">${btn('colfesta','🎪 Festa nella colonia (500 fiorini, 200 derrate) +30',i,!festaOk(i))}${btn('colsoldi','💰 Dona 1000 fiorini +20',i,S.m<SOLDI)}</div>`;
   const coins=Math.floor(r.m*.5),sold=Math.max(0,Math.min(Math.floor(r.sol*.2),barracks()-S.sol));
-  h+=`<h3>Liberarla</h3><div class="acts">${btn('colfree','Libera (resta amica)',i+':free')}${btn('colfree','Libera e requisisci ('+coins+' denari, '+sold+' soldati)',i+':strip')}</div>`;
+  h+=`<h3>Liberarla</h3><div class="acts">${btn('colfree','Libera (resta amica)',i+':free')}${btn('colfree','Libera e requisisci ('+coins+' fiorini, '+sold+' soldati)',i+':strip')}</div>`;
   return h;
 }
 /* ---- schermata delle trattative ---- */
@@ -1666,11 +1668,11 @@ function drawTable(){
   const e=$('tavolo'),t=TB.tab,R_=S.riv;
   const pickRow=(slot,list,lab)=>`<div class="sel">${list.map(i=>`<button data-a="pick" data-v="${slot}:${i}" class="${TB[slot]===i?'on':''}">${lab?lab(i):nm(i)}</button>`).join('')||'<small>Nessuna città disponibile.</small>'}</div>`;
   const idx=f=>R_.map((_,i)=>i).filter(i=>f(R_[i],i));
-  let h=`<h3>🏛 Tavolo delle trattative</h3><div class="sel">${[['ally','🤝 Alleanza'],['war','⚔ Attacco'],['swap','🔁 Scambi'],['gift','🎁 Doni'],['col','🏳 Colonie'],['king','🏰 Domini']].map(([k,l])=>`<button data-a="ttab" data-v="${k}" class="${t===k?'on':''}">${l}</button>`).join('')}</div>`;
-  h+=TB.who===null?'<p>Scegli una città per parlare con il suo governatore.</p>':`<div class="gov"><span>${GOV[TB.who%GOV.length]}</span><div><b>${nm(TB.who)}</b><p>${esc(TB.msg)}</p></div></div>`;
+  let h=`<h3>🏛 Tavolo delle trattative</h3><div class="sel">${[['ally','🤝 Alleanza'],['war','⚔ Attacco'],['swap','🔁 Scambi'],['gift','🎁 Doni'],['col','🏳 Colonie'],['king','🏰 Regni']].map(([k,l])=>`<button data-a="ttab" data-v="${k}" class="${t===k?'on':''}">${l}</button>`).join('')}</div>`;
+  h+=TB.who===null?'<p>Scegli una città per parlare con il suo signore.</p>':`<div class="gov"><span>${GOV[TB.who%GOV.length]}</span><div><b>${nm(TB.who)}</b><p>${esc(TB.msg)}</p></div></div>`;
   if(TB.ex)h+=`<div class="gov"><span>${GOV[TB.ex.who%GOV.length]}</span><div><b>${nm(TB.ex.who)}</b><p>${esc(TB.ex.msg)}</p></div></div>`;
   if(t==='ally'){
-    h+='<p>Proponi un\'alleanza a una città indipendente (servono rapporti da 60 e 400 denari).</p>'+pickRow('a',idx(r=>r.status===''));
+    h+='<p>Proponi un\'alleanza a una città indipendente (servono rapporti da 60 e 400 fiorini).</p>'+pickRow('a',idx(r=>r.status===''));
     const i=TB.a;h+=`<div class="acts">${btn('propose','Proponi alleanza (400)','',i===null||S.m<400)}</div>`;
   }else if(t==='war'){
     if(!S.pact&&S.prop&&S.turn<S.prop.until&&S.riv[S.prop.a].status==='ally'&&['','occ'].includes(S.riv[S.prop.t].status))h+=`<p>🤝 <b>${nm(S.prop.a)}</b> propone di attaccare <b>${nm(S.prop.t)}</b> (valida ancora ${S.prop.until-S.turn} g.).</p><div class="acts">${btn('accept','Accetta (gratis)','',!!S.war)}</div>`;
@@ -1680,10 +1682,10 @@ function drawTable(){
       h+=`<div class="acts">${btn('pactgo','Concorda l\'attacco (300)','',TB.a===null||TB.b===null||S.m<300||!!S.war)}</div><p><small>Se vincete potrai solo sottomettere la città: tributo e bottino si dividono con l'alleata (a te 60%).</small></p>`;
     }
   }else if(t==='swap'){
-    h+='<p>Scambia una tua colonia con una città cliente di un altro dominio. Il governatore accetta se la tua colonia vale quasi quanto la sua. Le terre che le avevi preso tornano a lei, edifici compresi.</p><p><b>Dai</b></p>'+pickRow('a',idx(r=>r.status==='col'))+'<p><b>Ricevi</b></p>'+pickRow('b',idx(r=>r.status==='vas'&&R_[r.lord]&&['','ally'].includes(R_[r.lord].status)));
+    h+='<p>Scambia una tua colonia con una città vassalla di un altro regno. Il signore accetta se la tua colonia vale quasi quanto la sua. Le terre che le avevi preso tornano a lei, edifici compresi.</p><p><b>Dai</b></p>'+pickRow('a',idx(r=>r.status==='col'))+'<p><b>Ricevi</b></p>'+pickRow('b',idx(r=>r.status==='vas'&&R_[r.lord]&&['','ally'].includes(R_[r.lord].status)));
     h+=`<div class="acts">${btn('swapgo','Proponi lo scambio','',TB.a===null||TB.b===null)}</div>`;
   }else if(t==='gift'){
-    h+='<p>Regala una tua colonia a un\'alleata: diventa sua cliente e la aiuta a formare un dominio (servono 5 città con territori confinanti). Le terre che le avevi preso tornano a lei, edifici compresi.</p><p><b>Colonia</b></p>'+pickRow('a',idx(r=>r.status==='col'))+'<p><b>Alleata</b></p>'+pickRow('b',idx(r=>r.status==='ally'));
+    h+='<p>Regala una tua colonia a un\'alleata: diventa sua vassalla e la aiuta a formare un regno (servono 5 città con territori confinanti). Le terre che le avevi preso tornano a lei, edifici compresi.</p><p><b>Colonia</b></p>'+pickRow('a',idx(r=>r.status==='col'))+'<p><b>Alleata</b></p>'+pickRow('b',idx(r=>r.status==='ally'));
     h+=`<div class="acts">${btn('giftgo','Dona la colonia','',TB.a===null||TB.b===null)}</div>`;
   }else if(t==='col'){
     const cols=idx(r=>r.status==='col');
@@ -1691,44 +1693,44 @@ function drawTable(){
     const i=TB.a;
     if(i!==null&&R_[i]&&R_[i].status==='col'){
       h+=colonyPanel(i);
-      h+='<p><b>Cedila a un\'altra capitale</b> (libera o a capo di un dominio):</p>'+pickRow('b',idx((r,j)=>['','ally'].includes(r.status)&&j!==i));
+      h+='<p><b>Cedila a un\'altra capitale</b> (libera o a capo di un regno):</p>'+pickRow('b',idx((r,j)=>['','ally'].includes(r.status)&&j!==i));
       h+=`<div class="acts">${btn('coldona','Cedi la colonia',i,TB.b===null)}</div><p><small>Tutte le terre che le avevi preso tornano a lei, edifici compresi.</small></p>`;
     }else if(!cols.length)h+='<p>Non hai colonie.</p>';
   }else{
     h+=kingdomLine();
     const others=(S.kn||[]).filter(k=>k.lord!=='m');
-    h+=others.length?others.map(k=>`<div class="row"><span><b>Dominio di ${nm(k.lord)}</b><br><small>${k.members.map(nm).join(', ')}${R_[k.lord].pactTrade?' · patto commerciale attivo':''}</small></span>${btn('ttrade','Patto commerciale (500)',k.lord,R_[k.lord].pactTrade||S.m<500||R_[k.lord].rel<50)}</div>`).join(''):'<p>Nessun altro dominio per ora: le città indipendenti possono conquistarsi tra loro.</p>';
-    h+='<p><small>Il patto commerciale dà +80 denari al giorno. Se due domini si scontrano, vince chi sottomette e annette il capo: le sue città clienti diventano tue colonie.</small></p>';
+    h+=others.length?others.map(k=>`<div class="row"><span><b>Regno di ${nm(k.lord)}</b><br><small>${k.members.map(nm).join(', ')}${R_[k.lord].pactTrade?' · patto commerciale attivo':''}</small></span>${btn('ttrade','Patto commerciale (500)',k.lord,R_[k.lord].pactTrade||S.m<500||R_[k.lord].rel<50)}</div>`).join(''):'<p>Nessun altro regno per ora: le città indipendenti possono conquistarsi tra loro.</p>';
+    h+='<p><small>Il patto commerciale dà +80 fiorini al giorno. Se due regni si scontrano, vince chi sottomette e annette il capo: le sue vassalle diventano tue colonie.</small></p>';
   }
   e.innerHTML=h+`<div class="acts"><button data-a="tclose">Chiudi</button></div>`;
 }
 const TA={
   ttab(k){TB={tab:k,a:null,b:null,who:null,msg:'',ex:null}},
   pick(a){const[s,i]=a.split(':');TB[s]=+i;if(s==='a'&&['war','col'].includes(TB.tab))TB.b=null;say(+i,talk(+i));
-    if(s==='b'&&TB.tab==='war')say(+i,'(Il governatore non è presente al tavolo: sa solo che si parla di lui.)');
-    if(s==='b'&&TB.a!==null&&TB.tab==='war')say(TB.a,'Attaccare '+nm(+i)+'? Posso muovere '+Math.max(0,(S.riv[TB.a].u||[]).length-1)+' manipoli. Ne varrebbe la pena.')},
+    if(s==='b'&&TB.tab==='war')say(+i,'(Il signore non è presente al tavolo: sa solo che si parla di lui.)');
+    if(s==='b'&&TB.a!==null&&TB.tab==='war')say(TB.a,'Attaccare '+nm(+i)+'? Posso muovere '+Math.max(0,(S.riv[TB.a].u||[]).length-1)+' drappelli. Ne varrebbe la pena.')},
   tclose(){$('tavolo').style.display='none'},
   propose(){const i=TB.a,r=S.riv[i];
     if(r.status===''&&S.war&&S.war.i===i)return say(i,'Siamo in guerra: prima la pace.');
     if(r.status!=='')return;
-    if(r.rel<60)return say(i,'Non ancora, Governatore. Commerciamo e scambiamoci doni, poi ne riparleremo.');
+    if(r.rel<60)return say(i,'Non ancora, Signore. Commerciamo e scambiamoci doni, poi ne riparleremo.');
     S.m-=400;r.m+=400;r.status='ally';r.rel=90;say(i,'Affare fatto! Da oggi i nostri eserciti sono fratelli.');log('Alleanza firmata con '+nm(i)+' al tavolo delle trattative.')},
   pactgo(){const a=TB.a,t=TB.b,r=S.riv[a];
     if(S.pact)return say(a,'Abbiamo già un patto in corso.');
     if(S.war)return say(a,'Sei già in guerra: risolvi prima quella.');
     if((r.u||[]).length<3)return say(a,'Non ho abbastanza truppe da mandare.');
     S.m-=300;r.m+=300;S.pact={a,t,since:S.turn,until:S.turn+60};
-    say(a,'Le mie truppe partono domani all\'alba verso '+nm(t)+'. Raggiungile coi tuoi manipoli e attacca: combatteremo fianco a fianco.',{who:t,msg:'(Le sentinelle di '+nm(t)+' vedono arrivare polvere all\'orizzonte...)'});
+    say(a,'Le mie truppe partono domani all\'alba verso '+nm(t)+'. Raggiungile coi tuoi drappelli e attacca: combatteremo fianco a fianco.',{who:t,msg:'(Le sentinelle di '+nm(t)+' vedono arrivare polvere all\'orizzonte...)'});
     log('Patto d\'attacco con '+nm(a)+' contro '+nm(t)+'.')},
   accept(){const p=S.prop;if(!p||S.pact||S.war)return;S.pact={a:p.a,t:p.t,since:S.turn,until:S.turn+60};S.prop=null;say(p.a,'Perfetto! Le mie truppe partono verso '+nm(p.t)+'. Raggiungile e attacca con noi.');log('Patto d\'attacco con '+nm(p.a)+' contro '+nm(p.t)+'.')},
-  colfesta(i){i=+i;if(!festaOk(i))return;const r=S.riv[i];S.m-=FESTA.m;S.c-=FESTA.c;r.mor=Math.min(100,(r.mor??80)+FESTA_UP);r.fAt=S.turn+8;sfx('goal');say(i,'Che festa! Il popolo canta il tuo nome, Governatore.');log('🎪 Festa a '+nm(i)+': morale '+Math.round(r.mor)+'.')},
-  colsoldi(i){i=+i;if(S.m<SOLDI)return;const r=S.riv[i];S.m-=SOLDI;r.m+=SOLDI;r.mor=Math.min(100,(r.mor??80)+SOLDI_UP);say(i,'Il tuo dono ci aiuterà. Grazie!');log('💰 Dono di '+SOLDI+' denari a '+nm(i)+': morale '+Math.round(r.mor)+'.')},
+  colfesta(i){i=+i;if(!festaOk(i))return;const r=S.riv[i];S.m-=FESTA.m;S.c-=FESTA.c;r.mor=Math.min(100,(r.mor??80)+FESTA_UP);r.fAt=S.turn+8;sfx('goal');say(i,'Che festa! Il popolo canta il tuo nome, Signore.');log('🎪 Festa a '+nm(i)+': morale '+Math.round(r.mor)+'.')},
+  colsoldi(i){i=+i;if(S.m<SOLDI)return;const r=S.riv[i];S.m-=SOLDI;r.m+=SOLDI;r.mor=Math.min(100,(r.mor??80)+SOLDI_UP);say(i,'Il tuo dono ci aiuterà. Grazie!');log('💰 Dono di '+SOLDI+' fiorini a '+nm(i)+': morale '+Math.round(r.mor)+'.')},
   colreq(i){i=+i;const r=S.riv[i];if(!r.req||S[r.req.t]<r.req.q)return;S[r.req.t]-=r.req.q;r.mor=Math.min(100,(r.mor??80)+15);if(r.req.t==='m')r.m+=r.req.q;say(i,'Hai ascoltato la nostra voce. Ti siamo riconoscenti.');log('Richiesta di '+nm(i)+' accolta: morale '+Math.round(r.mor)+'.');r.req=null},
-  colfree(a){const[i,mode]=a.split(':');ask('Liberare '+nm(+i)+(mode==='strip'?' requisendo denari e soldati? I rapporti calano.':'?'),()=>{if(releaseColony(+i,mode)){say(+i,mode==='strip'?'Ci hai spogliati... non lo dimenticheremo.':'Grazie, Governatore. Resteremo amici.');TB.a=null}drawTable();refresh()})},
+  colfree(a){const[i,mode]=a.split(':');ask('Liberare '+nm(+i)+(mode==='strip'?' requisendo fiorini e soldati? I rapporti calano.':'?'),()=>{if(releaseColony(+i,mode)){say(+i,mode==='strip'?'Ci hai spogliati... non lo dimenticheremo.':'Grazie, Signore. Resteremo amici.');TB.a=null}drawTable();refresh()})},
   coldona(i){i=+i;const L=TB.b;if(L===null||!['','ally'].includes(S.riv[L].status))return;ask('Cedere '+nm(i)+' a '+nm(L)+'?',()=>{if(releaseColony(i,'give',L)){say(L,'Un dono prezioso! '+nm(i)+' sarà parte del mio dominio.');TB.a=TB.b=null}drawTable();refresh()})},
   giftgo(){const i=TB.a,L=TB.b;if(i===null||L===null)return;if(S.riv[i].status!=='col'||S.riv[L].status!=='ally')return;
     ask('Donare '+nm(i)+' a '+nm(L)+'? Le terre che le avevi preso tornano a lei, edifici compresi.',()=>{if(S.riv[i].status!=='col'||S.riv[L].status!=='ally')return;
-    releaseColony(i,'give',L);S.riv[L].rel=100;say(L,'Un dono generoso! '+nm(i)+' sarà parte del mio dominio e non lo dimenticherò.');TB.a=TB.b=null;drawTable();refresh()})},
+    releaseColony(i,'give',L);S.riv[L].rel=100;say(L,'Un dono generoso! '+nm(i)+' sarà parte del mio regno e non lo dimenticherò.');TB.a=TB.b=null;drawTable();refresh()})},
   pactno(){S.pact=null;log('Patto d\'attacco annullato.');say(null,'')},
   swapgo(){const i=TB.a,j=TB.b,ri=S.riv[i],rj=S.riv[j],L=rj.lord,val=(r)=>r.pop+r.sol*2+(r.land?r.land.length:0)*2;
     if(ri.status!=='col'||rj.status!=='vas'||L===undefined)return;
@@ -1737,7 +1739,7 @@ const TA={
     releaseColony(i,'give',L);ri.rel=50;
     Object.assign(rj,{status:'col',rel:100,mor:80});delete rj.lord;takeLand(j);
     say(L,'Accordo fatto: '+nm(i)+' passa a me, '+nm(j)+' è tua.');log('Scambio di colonie con '+nm(L)+': '+nm(i)+' ↔ '+nm(j)+'.');TB.a=TB.b=null;drawTable();refresh()})},
-  ttrade(i){i=+i;const r=S.riv[i];if(S.m<500||r.pactTrade)return;S.m-=500;r.m+=500;r.pactTrade=true;say(i,'Le nostre carovane viaggeranno libere: prosperità per entrambi!');log('Patto commerciale con il Dominio di '+nm(i)+'.')}
+  ttrade(i){i=+i;const r=S.riv[i];if(S.m<500||r.pactTrade)return;S.m-=500;r.m+=500;r.pactTrade=true;say(i,'Le nostre carovane viaggeranno libere: prosperità per entrambi!');log('Patto commerciale con il Regno di '+nm(i)+'.')}
 };
 $('tavolo').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;TA[b.dataset.a](b.dataset.v);if($('tavolo').style.display!=='none')drawTable();refresh()};
 
