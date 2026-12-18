@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Magnate</title>
+<meta name="claude:search" content="Magnate è un gioco gestionale a turni in italiano. Si costruiscono palazzi, alberghi, fabbriche e aeroporti, si comprano società o quote, con tutorial, si trattano accordi e prestiti bancari.">
+<style>
+:root{--bg:#eef1f6;--card:#fff;--ink:#13233d;--mut:#566b8a;--line:#c5d0e2;--gold:#8a5d00;--btn:#dfe8f7;--up:#12703a;--down:#b3261e}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0b1422;--card:#182740;--ink:#e8f0ff;--mut:#9ab0d0;--line:#3d5f94;--gold:#ffd878;--btn:#22385c;--up:#6ee096;--down:#ff8a80}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0b1422;--card:#182740;--ink:#e8f0ff;--mut:#9ab0d0;--line:#3d5f94;--gold:#ffd878;--btn:#22385c;--up:#6ee096;--down:#ff8a80}
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px system-ui,sans-serif;max-width:560px;margin:auto;padding:8px}
+#top{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.k,.c{background:var(--card);border-radius:8px;padding:6px 8px}.k small{display:block;color:var(--mut)}
+.c{margin:6px 0}p{color:var(--mut);margin:3px 0}#msg{white-space:pre-line;min-height:3em;max-height:4.6em;overflow:auto}h3{color:var(--gold);font-size:15px;margin:10px 0 4px}
+button{font:600 13px system-ui;color:var(--ink);background:var(--btn);border:1px solid var(--line);border-radius:8px;padding:8px;margin:3px 2px 0 0;min-height:44px;min-width:44px}
+button:disabled{opacity:.4}button.on{outline:2px solid var(--gold)}
+nav{display:flex;gap:3px;margin-top:8px}nav button{flex:1;min-width:0;padding:7px 1px;font-size:11px}
+#map{border-radius:12px;border:1px solid var(--line);overflow:hidden;margin-top:6px}
+canvas{display:block;width:100%;height:64vh;height:clamp(220px,calc(100dvh - 310px),64dvh);touch-action:none;background:#165a8c}
+#bar{display:flex;gap:4px}#bar select{flex:1;font:600 13px system-ui;background:var(--btn);color:var(--ink);border-radius:8px;margin-top:3px}
+#skip{width:100%;margin-top:6px}#end{width:100%;background:#d89a20;border-color:#a87410;color:#1a1000;margin-top:8px;padding:12px;font-size:15px}
+.c{border:1px solid var(--line)}.row{display:flex;gap:10px;align-items:flex-start}.row>div{flex:1}
+.ic{width:56px;height:56px;border-radius:10px;background:linear-gradient(#bfe3f7 55%,#86c466 55%);flex:none}
+.up{color:var(--up)}.down{color:var(--down)}.k b{font-size:16px;font-variant-numeric:tabular-nums}.k small i{float:right;font-style:normal}
+svg.chart{width:100%;height:auto;display:block}
+#tut{position:fixed;inset:0;background:rgba(5,12,25,.7);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}#tut[hidden]{display:none}#tut .c{max-width:360px;margin:0}
+#main.sheet{position:fixed;left:0;right:0;bottom:0;max-width:560px;margin:auto;max-height:55vh;overflow:auto;overscroll-behavior:contain;background:var(--bg);border-top:2px solid var(--gold);border-radius:14px 14px 0 0;padding:4px 8px calc(8px + env(safe-area-inset-bottom,0px));z-index:20}
+#x{position:sticky;top:0;float:right}
+</style></head><body>
+<div id="top"></div><p id="msg" role="status"></p><div id="map"><canvas id="cv" tabindex="0" role="application" aria-label="Mappa: trascina per muoverti, tocca un esagono per costruire. Da tastiera: frecce per scegliere la casella, più e meno per lo zoom, Esc per chiudere"></canvas></div><div id="bar"><select id="go" aria-label="Vai alla città"></select><button id="zo" aria-label="Riduci la mappa">−</button><button id="zi" aria-label="Ingrandisci la mappa">＋</button></div><button id="end">Chiudi il mese ▸</button><button id="skip">Vai avanti fino a una novità ⏩</button><nav id="nav"></nav><main id="main"></main><div id="tut" role="dialog" aria-modal="true" hidden></div>
+<script>
+const SAVE='magnate_v4',N=16;
+// icona e nome, costo, incasso, mesi, settore, zone, descrizione
+const B={casa:['Palazzo',600,11,3,'edil','.','Vicino a una città.'],
+neg:['Negozio',300,11,1,'comm','.','Vicino a una città. Catena: +8% per ogni altro negozio nella stessa città, fino a +40%. Oltre 6 il mercato è saturo. Senza merci (porto, ferrovia o aeroporto) incassa il 40% in meno.'],
+fab:['Fabbrica',900,22,4,'ind','.f','Pianura o bosco. Con la ferrovia +40%, rifornisce i negozi.'],
+hot:['Albergo',1200,26,4,'tur','sm.','Spiaggia, montagna o città. In spiaggia +40%.'],
+res:['Resort',3000,75,6,'tur','s','Solo sulla spiaggia.'],
+sci:['Impianto sci',1500,30,5,'tur','m','In montagna: alberghi di montagna +60%.'],
+staz:['Stazione',1000,14,4,'edil','.','Due stazioni creano la ferrovia.'],
+porto:['Porto',1800,30,5,'ind','s','Solo sulla spiaggia. Ogni porto oltre il primo (fino a 3): rotte navali, fabbriche +15%, negozi +10%.'],
+aer:['Aeroporto',4000,60,8,'tur','.','Due aeroporti aprono i voli: turismo +25% per collegamento. Porta merci alla città.'],
+osp:['Ospedale',2400,8,6,'serv','.','Vicino a una città. Serve 1 ogni 6 palazzi: alza il benessere.'],
+scu:['Scuola',1400,5,5,'serv','.','Vicino a una città. Serve 1 ogni 5 palazzi: alza il benessere.'],
+cin:['Cinema',1000,14,3,'comm','.','Vicino a una città. Serve 1 ogni 6 palazzi (con i campi sportivi, per lo svago).'],
+par:['Parcheggio',500,6,2,'serv','.','Vicino a una città. Serve 1 ogni 5 palazzi.'],
+spo:['Campo sportivo',800,4,3,'serv','.f','Vicino a una città. Serve 1 ogni 8 palazzi (con i cinema, per lo svago).']};
+const CITYONLY=['casa','neg','staz','aer','osp','scu','cin','par','spo'];
+const COLS=24,ROWS=150,INFRA=['staz','porto','aer'];
+// nome, x (-1 costa ovest, -2 costa est), y, licenza, turismo
+const CITY=[['Orizon',5,140,0,1],['Midwest',12,128,600,1],['Apachi',-1,117,900,1.3],['Further',-2,106,1200,1.5],['Mickain',11,95,1500,1.1],['Lenson',-1,83,1800,1.6],['Jarmat',15,72,2100,1.1],['Esdeon',-2,61,2500,1.7],['Kraster',7,50,2900,1.2],['Feend',-1,39,3300,1.8],['Hermos',-2,27,3800,2],['Krinson',11,15,4500,1.5]];
+const rnd=(x,y,s)=>{const v=Math.sin(x*127.1+y*311.7+s*74.7)*43758.5453;return v-Math.floor(v)};
+function noise(x,y,s){const i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j,l=(p,q,t)=>p+(q-p)*t*t*(3-2*t);
+return l(l(rnd(i,j,s),rnd(i+1,j,s),a),l(rnd(i,j+1,s),rnd(i+1,j+1,s),a),b)}
+const west=y=>1+Math.round(noise(y/7,0,3)*4),east=y=>22-Math.round(noise(y/7,0,9)*4);
+CITY.forEach(c=>{if(c[1]==-1)c[1]=west(c[2])+2;if(c[1]==-2)c[1]=east(c[2])-2});
+const dist=(x,y,u,v)=>{const q=x-(y>>1),p=u-(v>>1);return Math.max(Math.abs(q-p),Math.abs(y-v),Math.abs(q+y-p-v))};
+const MAP=Array.from({length:ROWS},(_,y)=>Array.from({length:COLS},(_,x)=>{
+if(y<3||y>ROWS-4||x<west(y)||x>east(y))return '~';
+if(CITY.some(c=>dist(x,y,c[1],c[2])<=1))return '.';
+if(noise(x/4,y/4,7)>.78)return '~';
+return noise(x/3.5,y/3.5,1)>.66?'m':noise(x/3,y/3,2)>.6?'f':'.'}));
+MAP.forEach((row,y)=>row.forEach((t,x)=>{if(t!='~'&&!CITY.some(c=>c[1]==x&&c[2]==y)&&[[1,0],[-1,0],[y&1,1],[(y&1)-1,1],[y&1,-1],[(y&1)-1,-1]].some(([a,b])=>MAP[y+b]?.[x+a]=='~'))row[x]='s'}));
+const P=[['Ing. Ferri','edil','Costruttore pratico'],['Sig.ra Conti','comm','Regina dei supermercati'],['Dott. Marino','tur','Re delle vacanze'],['Comm. Riva','ind','Industriale diffidente']];
+// società: nome, valore, utile al mese, imprenditore, effetto (l'ordine conta: i bonus usano la posizione)
+const A=[['Ferri Costruzioni',2000,40,0,'Cantieri: costo −20% e un mese in meno'],
+['Supermercati Conti',1800,42,1,'Negozi +25%'],
+['Marino Vacanze',3000,65,2,'Turismo +25%'],
+['Acciaierie Riva',3500,80,3,'Fabbriche +30%'],
+['Marino Airlines',5000,100,2,'Aeroporti +50%']];
+// banca, tasso mensile, quota del patrimonio
+const K=[['Banca di Orizon',.018,.5],['Credito Marittimo',.025,.9],['Fondo Aquila',.04,1.5]];
+const RV=[['Gruppo Falco','Aggressivo: compra appena può'],['Lupi Immobiliare','Prudente e paziente'],['Brandi Holding','Punta sulle società']];
+const RS={edi:['Edilizia efficiente','Manutenzione −25%.',500,6],dig:['Gestione digitale','Personale −15%.',700,8],log:['Logistica avanzata','Rifornimenti +15% in ogni città.',900,8],ener:['Impianti moderni','Gli edifici invecchiano più lentamente (−40%).',1100,10],urb:['Urbanistica','Benessere +6% e permessi −25%.',800,8],bur:['Sportello digitale','Pratiche in 2 mesi e approvazione +10%.',600,6]};
+const fresh0=()=>({dif:1,sc:0,bon:{lic:0,res:0,int:0},ach:[],news:null,cyc:null,ev:null,mal:{m:1,n:0},rv:RV.map((_,j)=>({m:3000,own:[],ct:[j+1]})),res:{d:[],cur:null},rwon:0,t:1,m:3000,map:{},own:[],rel:[30,30,30,20],deal:[0,0,0,0],sh:[0,0,0,0,0],pt:[0,0,0,0,0],cv:[1,1,1,1,1],of:null,debt:[0,0,0],rata:[0,0,0],mk:1,red:0,lic:[1],may:-1,cand:-1,el:30,scan:0,cons:CITY.map(()=>40),riv:CITY.map((_,i)=>45+(i*7)%21),legal:[],perm:{'0:abit':4,'0:comm':4},req:[],sin:CITY.map(()=>30),ci:[0,0,0,0,0],pop:CITY.map(()=>1),log:['Hai 3 milioni. Tocca una casella sulla mappa. Obiettivo: 50 milioni.']});
+const SCN=[['Classico','parti da Orizon con 3 M€.'],['Ripartenza','mercato in crisi e 3 M€ di debito con Aquila.'],['Eredità','una società di famiglia, ma poca cassa.']],DIF=['Facile','Normale','Difficile'];
+const fresh=(sc=0,dif=1)=>{const f=fresh0();f.sc=sc;f.dif=dif;f.m=[4000,3000,2800][dif];if(sc==1){f.m+=3000;f.debt[0]=3000;f.rata[0]=84;f.mk=.78;f.pop[0]=.7}if(sc==2){f.m-=1000;f.own=[0]}
+f.log=['Partita '+DIF[dif].toLowerCase()+', scenario '+SCN[sc][0]+'. Tocca una casella sulla mappa. Obiettivo: 50 milioni.'];f.w0=f.m-f.debt[0]+f.own.reduce((t,i)=>t+Math.round(A[i][1]*.9*f.mk),0);return f};
+let across=11,camX=0,camY=0;
+let S=fresh(),tab=0,pick=null,rs=0,nd=1,ns=0;
+const $=i=>document.getElementById(i),has=i=>S.own.includes(i);
+const fmt=n=>Math.abs(n)>=1000?(n/1000).toFixed(2)+' M€':Math.round(n)+' k€';
+const cost=k=>Math.round(B[k][1]*(has(0)?.8:1)*S.mk);
+let IX=null;const memo=(k,f)=>IX?IX[k]??=f():f(),batch=f=>{if(IX)return f();IX={};try{return f()}finally{IX=null}};
+const all=k=>memo(k,()=>Object.entries(S.map).filter(([,l])=>l.k==k&&!l.w).map(([p])=>p.split(',').map(Number)));
+const count=k=>all(k).length;
+let RC=null;const rc=(x,y)=>(RC||=batch(()=>new Set(MAP.flatMap((row,v)=>row.map((_,u)=>reach(u,v)?u+','+v:0))))).has(x+','+y);
+const reach=(x,y)=>CITY.some((c,i)=>S.lic[i]&&dist(x,y,c[1],c[2])<=5)||memo('pos',()=>Object.keys(S.map).map(p=>p.split(',').map(Number))).some(p=>dist(x,y,...p)<=3);
+let NEAR;const near=(x,y)=>(NEAR||=MAP.map((row,v)=>row.map((_,u)=>CITY.findIndex(c=>dist(u,v,c[1],c[2])<=3))))[y][x];
+const ports=()=>Math.min(3,Math.max(0,count('porto')-1));
+function inc(k,x,y){const t=MAP[y][x];let v=B[k][2];
+if(k=='neg'){const c=near(x,y),n=memo('neg@'+c,()=>all('neg').filter(p=>near(...p)==c).length);v*=(1+.08*Math.min(5,Math.max(0,n-1))+(count('fab')?.15:0)+(has(1)?.25:0))*Math.min(1,6/Math.max(1,n))*(.6+.4*(SP[c]??1))*(1-.04*Math.min(3,rin(c)))}
+if(B[k][4]=='tur'&&k!='aer')v*=(1+.25*Math.max(0,count('aer')-1))*(has(2)?1.25:1);
+if(B[k][4]=='tur'&&near(x,y)>=0)v*=CITY[near(x,y)][4]*(.8+.2*(BE[near(x,y)]??1));
+if(k=='hot'&&t=='s')v*=1.4;
+if(k=='hot'&&t=='m'&&count('sci'))v*=1.6;
+if(k=='fab')v*=(count('staz')>1?1.4:1)*(has(3)?1.3:1);
+if((k=='casa'||k=='neg')&&memo('st@'+near(x,y),()=>all('staz').some(p=>near(...p)==near(x,y))))v*=1.25;
+if((k=='aer'||k=='porto'||k=='staz')&&count(k)>1)v*=2;
+if(k=='fab')v*=1+.15*ports();if(k=='neg')v*=1+.1*ports();
+if(k=='aer'&&has(4))v*=1.5;
+P.forEach((p,i)=>{if(S.deal[i]&&p[1]==B[k][4])v*=1.2});
+return v*S.mk*G}
+// quota dell'incasso (a mercato normale) che va al personale
+const G=2.3,STAFF={casa:.08,neg:.2,fab:.2,hot:.3,res:.35,sci:.3,staz:.2,porto:.2,aer:.25,osp:0,scu:0,cin:.3,par:.1,spo:0};
+const staff=(k,x,y)=>inc(k,x,y)/S.mk*STAFF[k]*(hr('dig')?.85:1),upkeep=k=>B[k][1]*(B[k][4]=='serv'?.008:k=='porto'||k=='aer'?.004:.002)*(hr('edi')?.75:1);
+// dopo 12 mesi l'incasso cala del 2% al mese, fino al 25%: serve ristrutturare (12% del costo)
+const COLLAPSE=60,eff=l=>Math.max(.25,1-Math.max(0,(l.a||0)-12)*.02),renov=l=>Math.round(B[l.k][1]*.12),old=()=>Object.values(S.map).filter(l=>!l.w&&eff(l)<1);
+// servizi richiesti dai palazzi: 1 negozio ogni 3, stazione da 3 palazzi, aeroporto da 8
+// permessi edilizi: ogni pratica al municipio vale 4 costruzioni di una categoria
+const GR={abit:['Residenziale',40],comm:['Commerciale',30],serv:['Servizi pubblici',60],turi:['Turismo',90],indu:['Industriale',100],infr:['Infrastrutture',120]};
+const grp=k=>({casa:'abit',neg:'comm',cin:'comm',osp:'serv',scu:'serv',par:'serv',spo:'serv',hot:'turi',res:'turi',sci:'turi',fab:'indu',porto:'indu',staz:'infr',aer:'infr'})[k];
+const pcity=(x,y)=>{let b=0,d=1e9;CITY.forEach((q,i)=>{if(!S.lic[i])return;const e=dist(x,y,q[1],q[2]);if(e<d){d=e;b=i}});return b};
+const pcost=(c,g)=>Math.round(GR[g][1]*(1+c*.06)*(.75+.25*S.mk)*(S.may==c?.4:1)*(hr('urb')?.75:1)*(1+.1*rin(c))),pq=(c,g)=>S.perm[c+':'+g]||0,preq=(c,g)=>S.req.find(q=>q.c==c&&q.g==g);
+const pchance=c=>S.may==c?1:Math.max(.3,Math.min(.95,.45+.004*S.sin[c]+.2*(BE[c]??1)+(hr('bur')?.1:0)-.05*Math.min(3,rin(c))));
+const cnt=()=>{const m=CITY.map(()=>({}));for(const [p,l] of Object.entries(S.map)){if(l.w)continue;const c=near(...p.split(',').map(Number));if(c>=0)m[c][l.k]=(m[c][l.k]||0)+1}return m};
+const cov=(n,need)=>need<=0?1:Math.min(1,n/need);
+// benessere 0-1: negozi, trasporti, sanità, scuole, svago, parcheggi
+function wel(c,m=cnt()[c]){const n=k=>m[k]||0,h=n('casa'),f=Math.floor,todo=[];
+const com=cov(n('neg'),Math.ceil(h/3)),tr=((h>=3?+(n('staz')>0):1)+(h>=8?+(n('aer')>0):1))/2,sal=cov(n('osp'),f(h/6)),ist=cov(n('scu'),f(h/5)),ci=cov(n('cin'),f(h/6)),sp=cov(n('spo'),f(h/8)),par=cov(n('par'),f(h/5));
+if(com<1)todo.push('neg');if(h>=3&&!n('staz'))todo.push('staz');if(h>=8&&!n('aer'))todo.push('aer');if(sal<1)todo.push('osp');if(ist<1)todo.push('scu');if(ci<1)todo.push('cin');if(sp<1)todo.push('spo');if(par<1)todo.push('par');
+return{b:com*.2+tr*.15+sal*.2+ist*.15+(ci+sp)/2*.15+par*.15,todo}}
+const missing=c=>wel(c).todo.map(k=>B[k][0].toLowerCase());
+// merci: ferrovia (2+ stazioni), porto entro 6 caselle, aeroporto in città
+let BE=[],SP=[];
+function refresh(){const m=cnt(),st=count('staz')>1,ports=all('porto');CITY.forEach((q,c)=>{BE[c]=Math.min(1,wel(c,m[c]).b+(hr('urb')?.06:0));SP[c]=Math.min(1,(m[c].staz&&st?.5:0)+(ports.some(p=>dist(p[0],p[1],q[1],q[2])<=6)?.35:0)+(m[c].aer?.35:0)+(hr('log')?.15:0))})}
+const goods=(k,x,y)=>k=='neg'?inc(k,x,y)/S.mk*.3*(1.4-.4*(SP[near(x,y)]??1))*(.5+.5*S.mk):0;
+const pc=v=>Math.round((v??1)*100)+'%';
+const occ=(k,x,y)=>k=='casa'?S.pop[near(x,y)]??1:1;
+const statoCitta=c=>{const m=missing(c);return `Abitanti ${pc(S.pop[c])}, benessere ${pc(BE[c])}, merci ${pc(SP[c])}. `+(m.length?'Mancano: '+m.join(', ')+'.':'Servizi sufficienti.')};
+const opex=()=>batch(()=>Object.entries(S.map).reduce((s,[p,l])=>{if(!l.w){s.staff+=staff(l.k,...p.split(',').map(Number));s.up+=upkeep(l.k);s.goods+=goods(l.k,...p.split(',').map(Number))}return s},{staff:0,up:0,goods:0}));
+// imposte: 10% sull'utile fino a 500 k€ al mese, 25% sulla parte oltre
+const tax=u=>Math.max(0,Math.min(u,500))*.1+Math.max(0,u-500)*.25;
+const DM=()=>[1.15,1,.95][S.dif];
+const bilancio=()=>{refresh();const c=opex(),lordo=income()*(S.mal.n>0?S.mal.m:1)*DM(),int=interest(),soc=socCost(),leg=legal(),u=lordo-c.staff-c.up-c.goods-soc-leg-int,imp=tax(u);return{lordo,...c,soc,leg,int,imp,net:u-imp}};
+const ceff=i=>Math.max(.4,1-Math.max(0,(S.ci[i]||0)-12)*.02),invest=i=>Math.round(A[i][1]*.12);
+const CR=2.2;
+const share=i=>(S.own.includes(i)?1:0)+(S.sh[i]?.4:0)+(S.pt[i]?.5:0);
+// i costi delle società non calano con la crisi
+const socCost=()=>A.reduce((s,a,i)=>s+a[2]*share(i),0),legal=()=>S.legal.reduce((s,q)=>s+q.v,0);
+const income=()=>batch(()=>Object.entries(S.map).reduce((s,[p,l])=>s+(l.w?0:inc(l.k,...p.split(',').map(Number))*eff(l)*occ(l.k,...p.split(',').map(Number))),0)+A.reduce((s,a,i)=>s+a[2]*CR*S.mk*share(i)*ceff(i),0));
+const debt=()=>S.debt.reduce((a,b)=>a+b,0);
+const interest=()=>S.debt.reduce((s,d,i)=>s+d*K[i][1],0)*(S.mk<.9?1.5:1)*(S.bon.int?.8:1);
+const value=l=>{const p=l.p??B[l.k][1];return Math.round(l.w?p*.8:p*.95*S.mk/(l.m??1)*(.4+.6*eff(l))*(l.k=='casa'&&S.pop[l.c]!=null?.5+.5*S.pop[l.c]:1))};
+const full=i=>Math.round(A[i][1]*(1.3-S.rel[A[i][3]]/400)*S.mk*S.cv[i]),price=i=>Math.round(full(i)*(S.sh[i]?.6:1)),quota=i=>Math.round(full(i)*.4);
+const resale=i=>Math.round(A[i][1]*.9*S.mk*S.cv[i]*(.5+.5*ceff(i)));
+const worth=()=>S.m-debt()-S.legal.reduce((s,q)=>s+q.v*q.n,0)+Object.values(S.map).reduce((s,l)=>s+(l?value(l):0),0)+S.own.reduce((s,i)=>s+resale(i),0)+S.sh.reduce((s,v,i)=>s+(v?resale(i)*.4:0),0);
+let BUF=null;const log=t=>{BUF?.push(t);S.log.unshift('Mese '+S.t+': '+t);S.log.length=Math.min(S.log.length,30);$('msg').textContent=t};
+const btn=(label,act,off)=>`<button data-a="${act}" ${off?'disabled':''}>${label}</button>`;
+const card=(t,d,b,k)=>`<div class="c row">${k?ico(k):''}<div><b>${t}</b><p>${d}</p>${b}</div></div>`;
+const money=(n,t=fmt(n))=>`<span class="${n>0?'up':n<0?'down':''}">${t}</span>`;
+function chart(){const h=S.hist||[];if(h.length<2)return '<p>Il grafico del patrimonio compare dopo il primo mese.</p>';
+const lo=Math.min(...h),hi=Math.max(...h),pt=h.map((v,i)=>[6+i/(h.length-1)*308,100-(v-lo)/(hi-lo||1)*78]),d=pt.map(p=>p.map(n=>n.toFixed(1))).join(' '),col=h.at(-1)>=h[0]?'var(--up)':'var(--down)';
+return `<div class="c"><b>Patrimonio: ${money(h.at(-1)-h[0],fmt(h.at(-1)))}</b><svg class="chart" viewBox="0 0 320 112" role="img" aria-label="Andamento del patrimonio"><polygon points="6,106 ${d} 314,106" fill="${col}" opacity=".15"/><polyline points="${d}" fill="none" stroke="${col}" stroke-width="2.5"/></svg><p>Ultimi ${h.length} mesi. Minimo ${fmt(lo)}, massimo ${fmt(hi)}.</p></div>`}
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const R=24,W=R*Math.sqrt(3),mid=(x,y)=>[W*(x+.5+(y&1)*.5)+5,y*36+26];
+let g,lights=[],fx=[],now=0;
+function poly(c,...p){g.fillStyle=c;g.beginPath();p.forEach((q,i)=>i?g.lineTo(...q):g.moveTo(...q));g.closePath();g.fill()}
+const hex=(x,y,r)=>[0,1,2,3,4,5].map(i=>[x+Math.cos(Math.PI/3*i-Math.PI/2)*r,y+Math.sin(Math.PI/3*i-Math.PI/2)*r]);
+const oval=(c,x,y,a,b)=>{g.fillStyle=c;g.beginPath();g.ellipse(x,y,a,b,0,0,7);g.fill()};
+const rect=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+const line=(c,w,...p)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();p.forEach((q,i)=>i?g.lineTo(...q):g.moveTo(...q));g.stroke()};
+// blocco in prospettiva: x,y = centro della base; w,d,h = larghezza, profondità, altezza
+function block(x,y,w,d,h,front,side,top,win=true){const l=x-(w+d)/2,r=l+w,k=d*.55;
+poly('rgba(0,0,0,.25)',[l+2,y],[r+2,y],[r+d+6,y-k+1],[l+d+6,y-k+1]);
+poly(front,[l,y],[r,y],[r,y-h],[l,y-h]);poly(side,[r,y],[r+d,y-k],[r+d,y-k-h],[r,y-h]);
+poly(top,[l,y-h],[r,y-h],[r+d,y-h-k],[l+d,y-h-k]);
+if(win)for(let j=y-h+3;j<y-3;j+=5)for(let i=l+2;i<r-2;i+=4.5){rect('#3d5878',i,j,2.2,2.6);if(rnd(i|0,j|0,5)>.4)lights.push([i,j])}}
+// tetto a due falde
+function gable(x,y,w,d,h,rise,front,roof){const l=x-(w+d)/2,r=l+w,k=d*.55,t=y-h;
+block(x,y,w,d,h,front,'#b9a58a',front);
+poly(front,[l,t],[r,t],[l+w/2,t-rise]);poly(roof,[r,t],[r+d,t-k],[l+w/2+d,t-rise-k],[l+w/2,t-rise]);
+line(roof,1.5,[l,t],[l+w/2,t-rise],[r,t])}
+function tree(x,y,s=1){oval('rgba(0,0,0,.2)',x+3*s,y,6*s,2*s);rect('#6b4a2b',x-1,y-4*s,2,4*s);
+poly('#2f6b38',[x-6*s,y-3*s],[x,y-13*s],[x+6*s,y-3*s]);poly('#3d8446',[x-5*s,y-8*s],[x,y-17*s],[x+5*s,y-8*s])}
+function umbrella(x,y,c){line('#777',1,[x,y],[x,y-8]);poly(c,[x-7,y-7],[x,y-12],[x+7,y-7])}
+function crane(x,y,t){const a=Math.sin(t/900+x)*14,px=x+6,top=y-30;
+line('#d98e04',2,[px,y],[px,top]);line('#d98e04',2,[px-18,top],[px+8,top]);line('#d98e04',1,[px,top-6],[px-18,top]);line('#d98e04',1,[px,top-6],[px+8,top]);
+rect('#555',px+5,top,5,4);const hx=px-12+a*.4,hy=top+11+Math.sin(t/500)*5;line('#444',.8,[hx,top],[hx,hy]);rect('#b5523c',hx-3,hy,6,4)}
+function plane(x,y,dir,s=1){g.save();g.translate(x,y);g.rotate(dir);g.scale(s,s);
+oval('#f4f7fb',0,0,11,2.6);poly('#c9d4e4',[-1,0],[-6,-10],[-2,-10],[5,0]);poly('#c9d4e4',[-1,0],[-6,10],[-2,10],[5,0]);
+poly('#e0483c',[-8,0],[-12,-5],[-9,-5],[-5,0]);oval('#35506e',7,0,2,1.4);g.restore()}
+function build(k,x,y,t=0){const b=y+9;
+if(k=='casa'){block(x-7,b,9,6,24,'#e8b48a','#b98562','#a8483a');block(x+8,b+3,9,5,16,'#f1d9a0','#c4ab74','#7a4a8a')}
+else if(k=='neg'){block(x,b,20,8,11,'#f4f0e6','#c9c3b4','#d9d4c6',false);rect('#35506e',x-11,b-7,16,6);
+for(let i=0;i<5;i++)rect(i%2?'#fff':'#e0483c',x-14+i*4.4,b-11,4.4,4);lights.push([x-9,b-5],[x-3,b-5],[x+2,b-5])}
+else if(k=='fab'){block(x-1,b,20,9,12,'#aab6c4','#7f8b9a','#8d99a8');
+for(let i=0;i<3;i++)poly('#66717f',[x-15+i*7,b-12],[x-8+i*7,b-18],[x-8+i*7,b-12]);
+block(x+10,b-5,4,3,23,'#c25a42','#8f3f2d','#333',false);
+for(let i=0;i<3;i++){const u=(t/2200+i/3+x)%1;oval(`rgba(235,238,244,${.75*(1-u)})`,x+10+u*9,b-30-u*18,2.5+u*5,2.5+u*4)}}
+else if(k=='hot'){block(x,b,15,8,31,'#f7f7f2','#c5cbd3','#2a9ab8');block(x-1,b-33,7,4,4,'#2a9ab8','#1d6f86','#4cc0dc',false);rect('#c0503c',x-7,b-5,8,5)}
+else if(k=='res'){oval('#f6e3a8',x+8,y+7,12,6);oval('#39c5e0',x+9,y+7,8,3.6);gable(x-7,b,13,7,11,7,'#fff1d0','#e07840');
+line('#7a5530',1.6,[x+17,y+5],[x+15,y-10]);for(const a of[-2.8,-2,-1.1,-.3])line('#2f8a48',2,[x+15,y-10],[x+15+Math.cos(a)*9,y-10+Math.sin(a)*6+3])}
+else if(k=='sci'){poly('#eef4fb',[x-18,b],[x+2,y-19],[x+19,b]);poly('#cfdcea',[x+2,y-19],[x+19,b],[x+6,b]);
+line('#445',1,[x-15,b-3],[x+3,y-17]);const u=(t/3000)%1;rect('#d83c3c',x-17+u*17,b-4-u*22,5,4);gable(x+6,b+4,9,5,7,5,'#8a5a38','#fff')}
+else if(k=='staz'){line('#4a3426',3,[x-19,b+3],[x+19,b+3]);gable(x,b,22,8,10,7,'#d8a060','#7a2e2e');oval('#fff',x-4,b-13,3,3);line('#222',.8,[x-4,b-15],[x-4,b-13],[x-2,b-13])}
+else if(k=='porto'){poly('#a9825c',[x-19,b],[x+10,b],[x+19,b-7],[x-10,b-7]);gable(x-8,b-3,11,6,8,5,'#e8dcc4','#8a3f34');
+line('#d98e04',2,[x+9,b-4],[x+9,b-24],[x-1,b-20]);line('#444',.8,[x+1,b-21],[x+1,b-12]);rect('#2a7ab0',x-2,b-12,6,4)}
+else if(k=='osp'){block(x,b,22,8,18,'#f6f8fb','#cfd6df','#e6ebf1');rect('#d43a3a',x-5.5,b-16,3,9);rect('#d43a3a',x-8.5,b-13,9,3);rect('#8fd0ff',x-13,b-4,5,3);rect('#8fd0ff',x+0,b-4,5,3)}
+else if(k=='scu'){block(x,b,22,7,10,'#e9c98a','#c4a263','#b0402e');line('#444',1,[x-12,b-10],[x-12,b-21]);rect('#e0483c',x-12,b-21,5,3);rect('#6b4a2a',x-5,b-6,4,6)}
+else if(k=='cin'){block(x,b,18,8,14,'#7a3b8a','#5b2a69','#3d1d49');rect('#ffd34d',x-13,b-9,14,3);rect('#fff',x-12,b-14,12,3);rect('#ffd34d',x-12,b-5,3,3);rect('#ffd34d',x-6,b-5,3,3)}
+else if(k=='par'){poly('#59606b',[x-20,b+4],[x-3,b+12],[x+20,b-2],[x+3,b-10]);line('#fff',1,[x-12,b+3],[x+5,b-5],[x-6,b+8],[x+11,b]);rect('#d84a4a',x-9,b+2,6,3);rect('#4a7ad8',x+1,b-2,6,3);rect('#e8c040',x+8,b-6,5,3);line('#444',1,[x+16,b-1],[x+16,b-13]);rect('#2a7ab0',x+13,b-18,6,6)}
+else if(k=='spo'){poly('#4aa04a',[x-20,b+4],[x-3,b+13],[x+20,b-2],[x+3,b-11]);line('#fff',1,[x-17,b+4],[x-3,b+10],[x+17,b-2],[x+3,b-8],[x-17,b+4]);line('#fff',1,[x-8,b-2],[x+8,b+6]);oval('#fff',x,b+2,2.5,1.3)}
+else{poly('#5b6472',[x-20,y+6],[x-12,y+12],[x+20,y-3],[x+12,y-9]);line('#fff',1,[x-14,y+7],[x+14,y-5]);
+block(x-10,b-7,6,4,17,'#dfe6ee','#a9b6c6','#4aa8ff');block(x-10,b-23,9,5,5,'#4aa8ff','#2d7cc4','#8fd0ff',false);plane(x+6,y+4,-.42,.8)}}
+function icon(k){const c=document.createElement('canvas');c.width=c.height=112;const old=g,keep=lights;g=c.getContext('2d');lights=[];
+g.scale(2.3,2.3);if(k=='site'){block(20,37,13,7,10,'#c9a15a','#9c7c42','#e8c070',false);crane(24,39,0)}else build(k,24,28,900);
+g=old;lights=keep;return c.toDataURL()}
+const IC={},ico=k=>`<img class="ic" alt="" src="${IC[k]||=icon(k)}">`;
+const grown=CITY.map(()=>0);
+// centro città: cresce con gli edifici costruiti intorno
+function town(x,y,n,t){const h=Math.min(n,8);block(x-12,y+3,8,5,11+h,'#e9c9a0','#bfa075','#c0503c');
+block(x+1,y-4,9,6,22+h*4,'#d8c8b0','#ab9c86','#3a6a9a');
+if(n>=3)block(x+14,y,7,5,16+h*3,'#bcd8ee','#8aa9c2','#e8f4ff');
+if(n>=6){block(x-9,y-8,6,4,32+h*2,'#9fc4e0','#7399b8','#dcefff');lights.push([x-9,y-40])}
+gable(x+9,y+11,9,5,7,5,'#f0e0c0','#b8463a');gable(x-5,y+13,9,5,7,5,'#f6ead0','#a8483a')}
+function route(k,color,mover,lift,t){const p=[...all(k)].sort((a,b)=>a[1]-b[1]||a[0]-b[0]);for(let i=1;i<p.length;i++){
+const a=mid(...p[i-1]),b=mid(...p[i]),c=[(a[0]+b[0])/2,(a[1]+b[1])/2-lift];
+g.strokeStyle=color;g.lineWidth=k=='staz'?5:2;g.setLineDash(k=='staz'?[]:[6,5]);g.beginPath();g.moveTo(...a);g.quadraticCurveTo(...c,...b);g.stroke();
+if(k=='staz'){g.strokeStyle='#eee';g.lineWidth=2;g.setLineDash([2,5]);g.stroke()}g.setLineDash([]);
+const w=(t/5000+i*.3)%2,u=Math.abs(w-1),q=[0,1].map(j=>(1-u)**2*a[j]+2*u*(1-u)*c[j]+u*u*b[j]),
+v=[0,1].map(j=>((1-u)*(c[j]-a[j])+u*(b[j]-c[j]))*(w<1?-1:1)),dir=Math.atan2(v[1],v[0]),[mx,my]=q;mover(mx,my,dir);lights.push([mx-1,my-1])}}
+const train=(x,y,d)=>{g.save();g.translate(x,y);g.rotate(d);for(let i=-1;i<2;i++){rect(i==1?'#c0392b':'#e8e8e8',i*9-4,-3.5,8,7);rect('#35506e',i*9-2,-2,4,3)}g.restore()};
+const ship=(x,y,d)=>{const s=Math.cos(d)<0?-1:1;poly('#8a2f2f',[x-11*s,y-1],[x+12*s,y-1],[x+7*s,y+5],[x-8*s,y+5]);rect('#fff',x-6,y-7,10,6);rect('#e0483c',x-3,y-12,3,5)};
+function cars(x,y,i,t){const u=(t/2600+i*.37)%1,a=[x-17,y+9],b=[x,y+19],c=[x+17,y+9],[p,q,v]=u<.5?[a,b,u*2]:[b,c,u*2-1],cx=p[0]+(q[0]-p[0])*v,cy=p[1]+(q[1]-p[1])*v;
+rect(['#e0483c','#2f6fd0','#f2c230','#fff'][i%4],cx-3,cy-2,6,3.5);lights.push([cx+2,cy-1])}
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+function paint(t=0){if(still)t=0;now=t;g=ctx;lights=[];const d=devicePixelRatio||1,cw=cv.clientWidth,ch=cv.clientHeight;if(cv.width!=Math.round(cw*d)||cv.height!=Math.round(ch*d)){cv.width=Math.round(cw*d);cv.height=Math.round(ch*d)}
+const z=cw/(across*W),vw=cw/z,vh=ch/z;camX=Math.max(0,Math.min(camX,W*(COLS+.5)+10-vw));camY=Math.max(0,Math.min(camY,ROWS*36+16-vh));
+g.setTransform(1,0,0,1,0,0);rect('#165a8c',0,0,cv.width,cv.height);g.setTransform(d*z,0,0,d*z,-camX*d*z,-camY*d*z);
+const y0=Math.max(0,Math.floor(camY/36)-2),y1=Math.min(ROWS,Math.ceil((camY+vh)/36)+3);
+CITY.forEach((c,i)=>grown[i]=Object.entries(S.map).filter(([p,l])=>!l.w&&near(...p.split(',').map(Number))==i).length);
+for(let y=y0;y<y1;y++)for(let x=0;x<COLS;x++){const k=MAP[y][x],[mx,my]=mid(x,y),c=near(x,y);
+poly({'~':(x+y)%3?'#1f78b4':'#2483bf',s:'#f2d68a','.':(x*3+y)%4?'#7cbd55':'#73b34d',f:'#4e9148',m:'#949b8e'}[k],...hex(mx,my,R-.2));
+if(k=='s'){const h=hex(mx,my,R-.5);[[1,0],[y&1,1],[(y&1)-1,1],[-1,0],[(y&1)-1,-1],[y&1,-1]].forEach(([a,b],i)=>{if(MAP[y+b]?.[x+a]!='~')return;
+// schiuma sulla riva
+const e=[1,2,3,4,5,0],p=h[e[i]],q=h[(e[i]+1)%6],o=1.5+Math.sin(t/500+x+y+i)*1.5,ux=(p[0]+q[0])/2-mx,uy=(p[1]+q[1])/2-my,n=Math.hypot(ux,uy);
+line(`rgba(255,255,255,${.5+Math.sin(t/500+x+y)*.25})`,1.6,[p[0]+ux/n*o,p[1]+uy/n*o],[q[0]+ux/n*o,q[1]+uy/n*o])})}
+if(k=='~'&&(x*7+y*3)%4==0){const s=Math.sin(t/600+x+y)*3;line('rgba(255,255,255,.35)',1.3,[mx-7+s,my],[mx-2+s,my-2],[mx+3+s,my])}
+if(k!='~'&&c>=0&&!S.lic[c])poly('rgba(10,20,40,.35)',...hex(mx,my,R-1));else if(k!='~'&&!rc(x,y))poly('rgba(10,20,40,.28)',...hex(mx,my,R-1));
+if(pick&&pick[0]==x&&pick[1]==y){g.beginPath();hex(mx,my,R-2).forEach(p=>g.lineTo(...p));g.closePath();g.strokeStyle='#fff200';g.lineWidth=2+Math.sin(t/200);g.stroke()}}
+route('staz','#4a3426',train,0,t);
+let car=0;
+for(let y=y0;y<y1;y++)for(let x=0;x<COLS;x++){const k=MAP[y][x],[mx,my]=mid(x,y),l=S.map[x+','+y],ci=CITY.findIndex(c=>c[1]==x&&c[2]==y);
+if(ci>=0){town(mx,my,grown[ci],t);cars(mx,my,ci,t);cars(mx,my,ci+2,t+1100)}
+else if(l){if(l.w){poly('#b99a68',...hex(mx,my+4,13));block(mx-4,my+10,13,7,9,'#c9a15a','#9c7c42','#e8c070',false);crane(mx+4,my+10,t)}
+else{build(l.k,mx,my,t);if((l.a||0)>=COLLAPSE-12){oval('#d0241c',mx+13,my-20,7,7);rect('#fff',mx+12,my-25,2,6);rect('#fff',mx+12,my-17,2,2)}if(near(x,y)>=0&&l.k!='aer'&&l.k!='porto')cars(mx,my,car++,t)}}
+else if(k=='f'){tree(mx-8,my+5);tree(mx+8,my+10,.85);tree(mx+3,my-3,.7)}
+else if(k=='m'){poly('#6f7780',[mx-18,my+8],[mx,my-19],[mx+4,my+11]);poly('#9aa2aa',[mx,my-19],[mx+18,my+8],[mx+4,my+11]);poly('#fff',[mx-6,my-10],[mx,my-19],[mx+7,my-9],[mx+1,my-7])}
+else if(k=='s'&&(x+y*3)%7==0)umbrella(mx,my+6,['#e0483c','#2f6fd0','#f2a230'][(x+y)%3]);
+else if(k=='.'){// sobborghi che compaiono quando la città cresce
+const c=near(x,y);if(c>=0&&dist(x,y,CITY[c][1],CITY[c][2])<=Math.min(2,grown[c]/2|0)&&rnd(x,y,8)>.35){gable(mx-7,my+5,8,5,6,5,'#f1dfc0','#b0503c');gable(mx+8,my+11,8,5,6,5,'#e6d2b4','#7a4a8a')}
+else if(rnd(x,y,4)>.8)tree(mx+5,my+7,.6)}}
+route('porto','rgba(255,255,255,.7)',ship,-40,t);
+// giorno e notte: un ciclo ogni 90 secondi
+const night=still?0:Math.max(0,Math.min(1,-Math.cos(t/90000*2*Math.PI)*1.6-.3));
+if(night){g.fillStyle=`rgba(8,16,48,${night*.6})`;g.fillRect(camX,camY,vw,vh);
+g.globalAlpha=night;lights.forEach(([x,y])=>rect('#ffd866',x,y,2.2,2.6));g.globalAlpha=1}
+// nuvole
+if(!still)for(let i=0;i<14;i++){const span=W*COLS+200,x=(rnd(i,1,2)*span+t*(.006+rnd(i,2,2)*.006))%span-100,y=rnd(i,3,2)*ROWS*36;
+if(y>camY-40&&y<camY+vh+40)for(const [a,b,r]of[[0,0,20],[18,4,15],[-17,5,13],[5,-8,13]]){oval('rgba(0,0,0,.05)',x+a+22,y+b+34,r,r*.55);oval(`rgba(255,255,255,${.3-night*.2})`,x+a,y+b,r,r*.6)}}
+route('aer','#ffe08a',plane,110,t);
+for(const [n,x,y] of CITY){const [mx,my]=mid(x,y),lock=S.lic[CITY.findIndex(c=>c[0]==n)]?'':'🔒 ';g.font='bold 11px system-ui';g.textAlign='center';const w=g.measureText(lock+n).width+10;rect('rgba(10,20,40,.85)',mx-w/2,my+21,w,15);g.fillStyle='#ffe08a';g.fillText(lock+n,mx,my+32)}
+fx=fx.filter(f=>t-f.t0<2200);
+for(const f of fx){const u=(t-f.t0)/2200;if(u<0)continue;const [mx,my]=mid(f.x,f.y);g.globalAlpha=Math.min(1,(1-u)*2);
+if(f.boom)for(let i=0;i<14;i++){const a=i/14*7,r=8+u*(30+i%3*9);rect(['#ffd23f','#ff5d5d','#4ad0ff','#7ee081'][i%4],mx+Math.cos(a)*r,my-10+Math.sin(a)*r*.7+u*u*22,3.5,3.5)}
+else{g.font='bold 12px system-ui';g.textAlign='center';g.lineWidth=3;g.strokeStyle='#0b1422';g.strokeText(f.text,mx,my-18-u*30);g.fillStyle='#8dff9a';g.fillText(f.text,mx,my-18-u*30)}
+g.globalAlpha=1}
+}
+let last=0;function loop(t){if(t-last>=32){last=t;paint(t)}requestAnimationFrame(loop)}
+function monthFx(done){if(still)return;IX={};const t=performance.now();fx=[];// niente numeri sovrapposti
+for(const [p,l] of Object.entries(S.map)){if(l.w)continue;const [x,y]=p.split(',').map(Number),boom=done.includes(p);
+if(boom)fx.push({x,y,t0:t,boom:1});fx.push({x,y,t0:t+(boom?500:0),text:'+'+fmt(inc(l.k,x,y)*eff(l)*occ(l.k,x,y)*DM()*(S.mal.n>0?S.mal.m:1))})}IX=null}
+const hr=id=>S.res.d.includes(id),ow=i=>S.rv.findIndex(r=>r.own.includes(i)),rin=c=>S.rv.filter(r=>r.ct.includes(c)).length;
+const hostile=i=>Math.round(resale(i)*1.5),rvWorth=r=>r.m+r.own.reduce((t,i)=>t+A[i][1]*.9*S.cv[i],0);
+const oldest=n=>Object.values(S.map).filter(l=>!l.w).sort((a,b)=>(b.a||0)-(a.a||0)).slice(0,n),nb=()=>Object.values(S.map).filter(l=>!l.w).length,licd=()=>CITY.map((_,c)=>c).filter(c=>S.lic[c]);
+// eventi con scelta: l'ultima opzione è quella che scatta se lasci scadere il mese
+const EV={
+sci:{t:'Sciopero del personale',ok:()=>nb()>=5,d:()=>'I lavoratori chiedono aumenti e minacciano di fermarsi.',o:[['Cedi alle richieste',150,()=>'Accordo raggiunto, nessuna perdita.'],['Tratta (esito incerto)',60,()=>{if(Math.random()<.5)return 'Trattativa riuscita, nessuna perdita.';S.mal={m:.8,n:3};return 'Trattativa fallita: incassi −20% per 3 mesi.'}],['Resisti',0,()=>{S.mal={m:.75,n:3};return 'Sciopero: incassi −25% per 3 mesi.'}]]},
+sis:{t:'Allerta sismica',ok:()=>Object.values(S.map).filter(l=>!l.w&&(l.a||0)>=24).length>=3,d:()=>'Gli esperti avvertono: gli edifici più vecchi sono a rischio.',o:[['Messa in sicurezza',250,()=>{oldest(5).forEach(l=>l.a=0);return 'I 5 edifici più vecchi sono stati rinforzati.'}],['Ignora',0,()=>{oldest(5).forEach(l=>l.a=(l.a||0)+12);return 'Il sisma danneggia gli edifici più vecchi: invecchiano di 12 mesi.'}]]},
+ban:{t:'Bando pubblico',ok:()=>true,d:()=>'Il comune cerca un partner per un grande appalto.',o:[['Partecipa',120,()=>{if(Math.random()<(S.may>=0?.7:.5)){S.m+=600;return 'Appalto vinto: +600 k€.'}return 'Appalto perso.'}],['Lascia perdere',0,()=>'Hai lasciato passare il bando.']]},
+scan:{t:'Scandalo sui finanziamenti',ok:()=>S.may>=0||S.cand>=0,d:()=>'Un giornale pubblica documenti sui tuoi rapporti con il comune.',o:[['Insabbia',200,()=>{S.scan=0;return 'Notizia spenta.'}],['Collabora con le indagini',0,()=>{const c=S.may>=0?S.may:S.cand;S.scan=0;if(c<0)return 'Lo scandalo si sgonfia da solo.';S.cons[c]=Math.max(0,S.cons[c]-10);return 'Consenso −10 a '+CITY[c][0]+'.'}]]},
+fest:{t:'Festa cittadina',ok:()=>licd().length>0,pick:()=>{const l=licd();return l[Math.random()*l.length|0]},d:e=>'Il comune di '+CITY[e.c][0]+' ti chiede di sponsorizzare la festa.',o:[['Finanzia la festa',80,e=>{S.cons[e.c]=Math.min(100,S.cons[e.c]+10);return 'Consenso +10 a '+CITY[e.c][0]+'.'}],['Declina',0,()=>'Hai declinato.']]}};
+function evDo(j,auto){const ev=S.ev,e=ev&&EV[ev.id],o=e&&e.o[j];if(!o||(!auto&&S.m<o[1]))return;S.m-=o[1];S.ev=null;log((auto?'Scelta scaduta, '+e.t+': ':e.t+': ')+(o[2](ev)||o[0]))}
+const evCard=()=>S.ev?card('⚠ '+EV[S.ev.id].t,EV[S.ev.id].d(S.ev)+' Decidi entro fine mese.',EV[S.ev.id].o.map((o,j)=>btn(o[0]+(o[1]?' · '+fmt(o[1]):''),'ev '+j,S.m<o[1])).join('')):'';
+function resTab(){return '<h3>Ricerca</h3>'+(S.res.cur?card('In corso: '+RS[S.res.cur.id][0],S.res.cur.n+(S.res.cur.n>1?' mesi':' mese')+' al termine. Si può fare una ricerca alla volta.',''):'')+Object.entries(RS).map(([id,t])=>{const d=hr(id);return card(t[0]+(d?' ✔':''),t[1]+(d?'':` Costo ${fmt(t[2])}, ${t[3]} mesi.`),d||(S.res.cur&&S.res.cur.id==id)?'':btn('Avvia ricerca','rs '+id,S.m<(S.bon.res?0:t[2])||!!S.res.cur))}).join('')}
+const licCost=i=>S.bon.lic?0:CITY[i][3];
+const ACH=[
+['a1','Primo milione guadagnato','patrimonio cresciuto di 1 M€',()=>worth()-S.w0>=1000,'+150 k€ e +10 di fiducia del sindaco a Orizon',()=>{S.m+=150;S.sin[0]=Math.min(100,S.sin[0]+10)}],
+['a2','Cinque milioni','patrimonio 5 M€',()=>worth()>=5000,'la prossima licenza è gratis',()=>{S.bon.lic=1}],
+['a3','Dieci milioni','patrimonio 10 M€',()=>worth()>=10000,'la prossima ricerca è gratis',()=>{S.bon.res=1}],
+['a4','Venticinque milioni','patrimonio 25 M€',()=>worth()>=25000,'+20 rapporti con tutti gli imprenditori',()=>{S.rel=S.rel.map(v=>Math.min(100,v+20))}],
+['c1','Città modello','una città con 6 palazzi e benessere ≥ 95%',()=>cnt().some((m,c)=>S.lic[c]&&(m.casa||0)>=6&&BE[c]>=.95),'+15 di consenso in ogni città con licenza',()=>{S.cons=S.cons.map((v,c)=>S.lic[c]?Math.min(100,v+15):v)}],
+['c2','Eletto sindaco','vinci le elezioni',()=>S.may>=0,'+150 k€',()=>{S.m+=150}],
+['c3','Padrone di casa','tutte e 5 le società tue',()=>S.own.length>=A.length,'le società tornano al 100% di efficienza',()=>{S.ci=S.ci.map(()=>0)}],
+['c4','Conti in ordine','nessun debito con patrimonio ≥ 4 M€ dopo 12 mesi',()=>S.t>12&&debt()==0&&worth()>=4000,'interessi −20% per sempre',()=>{S.bon.int=1}],
+['c5','Centro ricerche','tutte e 6 le ricerche completate',()=>Object.keys(RS).every(hr),'+400 k€',()=>{S.m+=400}]];
+const achList=()=>ACH.map(a=>S.ach.includes(a[0])?'✔ <b>'+a[1]+'</b>':'○ '+a[1]+': '+a[2]+' → '+a[4]).join('<br>');
+const newsCard=()=>S.news?card('Notizie dal mercato','Gli analisti prevedono '+(S.news.k=='boom'?'un boom':'una crisi')+' tra '+S.news.w+(S.news.w>1?' mesi':' mese')+'. Affidabilità circa 75%.'+(S.news.r?' Report riservato: '+(S.news.f?'FALSO ALLARME.':'previsione CONFERMATA.'):''),S.news.r?'':btn('Report riservato 100 k€','rep',S.m<100)):S.cyc?card('Mercato in '+(S.cyc.k=='boom'?'boom':'crisi'),'Ancora circa '+S.cyc.n+' mesi.',''):'';
+const bestTxt=()=>{try{const b=JSON.parse(localStorage.getItem(SAVE+'_best')||'{}'),k=Object.keys(b);return k.length?'<p>Record personali: '+k.map(id=>SCN[+id[0]][0]+' '+DIF[+id[2]].toLowerCase()+', mese '+b[id]).join('; ')+'.</p>':''}catch(e){return ''}};
+const saveBest=()=>{try{const k=SAVE+'_best',b=JSON.parse(localStorage.getItem(k)||'{}'),id=S.sc+'-'+S.dif;if(!b[id]||S.t<b[id])b[id]=S.t;localStorage.setItem(k,JSON.stringify(b))}catch(e){}};
+const buildBtn=(k,x,y)=>{const c=pcity(x,y),g=grp(k),q=pq(c,g),w=preq(c,g),pr=pcost(c,g);
+if(q>0)return btn('Costruisci '+fmt(cost(k))+' · permessi '+q,'build '+k,S.m<cost(k));
+if(w)return btn('Pratica in corso: '+w.n+(w.n>1?' mesi':' mese'),'x',1);
+return btn('Permesso '+GR[g][0].toLowerCase()+' '+fmt(pr),'req '+c+'-'+g+'-0',S.m<pr)+btn('Urgente '+fmt(2*pr),'req '+c+'-'+g+'-1',S.m<2*pr)};
+const V=[()=>{if(!pick)return '<p>Tocca una casella: spiagge, pianure, boschi e montagne permettono costruzioni diverse.</p>';
+const [x,y]=pick,t=MAP[y][x],l=S.map[pick],c=near(x,y),city=CITY.find(q=>q[1]==x&&q[2]==y);
+const zone={'~':'Mare','s':'Spiaggia','.':'Pianura','f':'Bosco','m':'Montagna'}[t]+(c>=0?' di '+CITY[c][0]:'');
+const n=CITY[c];if(n&&!S.lic[c])return card(n[0]+' 🔒',`Serve la licenza per costruire qui. Turismo ×${n[4]}.`,btn('Compra licenza '+(S.bon.lic?'gratis':fmt(n[3])),'lic '+c,S.m<licCost(c)));
+if(city)return card(city[0],`Centro città, turismo ×${city[4]}. Costruisci entro tre caselle. ${statoCitta(c)} Fiducia del sindaco ${Math.round(S.sin[c])}%, approvazione pratiche ${pc(pchance(c))}. Consenso dei cittadini ${Math.round(S.cons[c])}% contro un rivale attorno al ${Math.round(S.riv[c])}%. ${S.may==c?'Sei il sindaco.':S.cand==c?'Sei candidato.':S.t>=S.el-6?'Candidature aperte, elezioni tra '+(S.el-S.t)+' mesi.':'Elezioni tra '+(S.el-S.t)+' mesi.'}`,(S.may==c?'':btn('Incontra il sindaco 50 k€','mayor '+c,S.m<50||S.sin[c]>=100))+btn('Campagna elettorale 100 k€','camp '+c,S.m<100||S.cons[c]>=100)+(S.may==c||S.cand==c?'':btn('Candidati a sindaco 200 k€','run '+c,S.m<200||S.cand>=0||S.t<S.el-6)));
+if(l)return card(B[l.k][0],zone+(l.w?`. Cantiere: ${l.w} mesi.`:`. Efficienza ${Math.round(eff(l)*100)}%${(l.a||0)>=COLLAPSE-12?', crolla tra '+Math.ceil(COLLAPSE-(l.a||0))+' mesi':''}, incasso ${fmt(inc(l.k,x,y)*eff(l)*occ(l.k,x,y)*DM())}, personale ${fmt(staff(l.k,x,y))}, manutenzione ${fmt(upkeep(l.k))}: restano ${money(inc(l.k,x,y)*eff(l)*occ(l.k,x,y)*DM()-staff(l.k,x,y)-goods(l.k,x,y)-upkeep(l.k))} al mese, prima delle imposte.`+(l.k=='casa'||l.k=='neg'?' '+statoCitta(c):'')),(INFRA.includes(l.k)?'':btn('Vendi a '+fmt(value(l)),'sell'))+(!l.w&&eff(l)<1?btn('Ristruttura '+fmt(renov(l)),'fix',S.m<renov(l)):'')+demoBtn(l),l.w?'site':l.k);
+if(!reach(x,y))return card('Fuori portata','Puoi costruire entro 5 caselle da una città con licenza o entro 3 da un tuo edificio.','');const ok=Object.entries(B).filter(([k,b])=>b[5].includes(t)&&(!CITYONLY.includes(k)&&!(k=='hot'&&t=='.')||c>=0)&&!((k=='staz'||k=='aer')&&all(k).concat(Object.entries(S.map).filter(([,q])=>q.k==k&&q.w).map(([p])=>p.split(',').map(Number))).some(p=>near(...p)==c)));
+return '<h3>'+zone+'</h3><p>Municipio di '+CITY[pcity(x,y)][0]+(S.may==pcity(x,y)?': sei il sindaco, pratiche rapide e a costo ridotto (ma attento alle inchieste). ':': fiducia del sindaco ')+Math.round(S.sin[pcity(x,y)])+'%, approvazione pratiche '+pc(pchance(pcity(x,y)))+'. '+(S.may==pcity(x,y)?'':btn('Incontra il sindaco 50 k€','mayor '+pcity(x,y),S.m<50||S.sin[pcity(x,y)]>=100))+'</p>'+(ok.map(([k,b])=>card(b[0],`${b[6]} Base: incasso ${fmt(b[2]*G*DM())}, personale ${Math.round(STAFF[k]*100)}%, manutenzione ${fmt(upkeep(k))} al mese. Cantiere: ${Math.max(1,b[3]-has(0))} mesi. ${b[2]?'Rientro stimato dopo l’apertura: '+payback(cost(k),gain(k,x,y))+'.':'Non incassa: serve alla città.'}`,buildBtn(k,x,y),k)).join('')||'<p>Qui non si può costruire. Per case e negozi avvicinati a una città.</p>')},
+()=>(S.of?card('Offerta di acquisto',`Un fondo offre ${fmt(S.of.p)} per ${A[S.of.i][0]}. Scade tra ${S.of.e} mesi.`,btn('Accetta','offer')+btn('Rifiuta','no')):'')+'<h3>Società</h3>'+A.map((a,i)=>{const o=has(i),q=S.sh[i],pt=S.pt[i],cc=Math.round(a[2]*5*S.mk),tr=S.cv[i]>1.05?'in rialzo':S.cv[i]<.95?'in calo':'stabile';
+if(ow(i)>=0)return card(a[0],`${a[4]}. Di proprietà di ${RV[ow(i)][0]}.`,btn('Offerta ostile '+fmt(hostile(i)),'host '+i,S.m<hostile(i)));
+return card(a[0],`${a[4]} (solo con il 100%). Efficienza ${Math.round(ceff(i)*100)}%, ricavi ${fmt(a[2]*CR*S.mk*ceff(i))}, costi ${fmt(a[2])}, utile ${money(a[2]*(CR*S.mk*ceff(i)-1))} al mese, prezzo ${tr}.${q?' Hai il 40%.':''}${pt?' Partner ancora '+pt+' mesi.':''} Partnership: serve fiducia 50, rende metà dell’utile.${o?'':`<br>Rientro: ${q?'resto':'acquisto'} ${payback(price(i),a[2]*(CR*S.mk*ceff(i)-1)*(q?.6:1))}${q?'':', quota '+payback(quota(i),a[2]*(CR*S.mk*ceff(i)-1)*.4)}${pt?'':', partnership '+payback(cc,a[2]*(CR*S.mk*ceff(i)-1)*.5,12)}.`}`,
+(o?btn('Cedi a '+fmt(resale(i)),'drop '+i):btn((q?'Rileva il resto ':'Acquisisci ')+fmt(price(i)),'buy '+i,S.m<price(i))+(q?btn('Vendi quota '+fmt(resale(i)*.4|0),'unsh '+i):btn('Quota 40% '+fmt(quota(i)),'sh '+i,S.m<quota(i))))+(share(i)&&ceff(i)<1?btn('Investi '+fmt(invest(i)),'inv '+i,S.m<invest(i)):'')+(o||pt?'':btn('Partnership 12 mesi '+fmt(cc),'pt '+i,S.rel[a[3]]<50||S.m<cc)),['site','neg','res','fab','aer'][i])}).join(''),
+()=>'<h3>Imprenditori</h3>'+P.map((p,i)=>card(p[0],`${p[2]}. Rapporto ${S.rel[i]}/100.${S.deal[i]?' Accordo attivo: '+S.deal[i]+' mesi.':''}`,btn('Cena d’affari 60 k€','dine '+i,S.m<60||S.rel[i]>=100)+btn('Accordo 12 mesi (serve 55): +20%, 250 k€','deal '+i,S.rel[i]<55||S.deal[i]>0||S.m<250))).join(''),
+()=>'<h3>Banche</h3>'+K.map((k,i)=>card(k[0],`Interesse ${(k[1]*100).toFixed(1)}% al mese (+50% in crisi di mercato). Presta se il debito totale resta sotto ${fmt(Math.max(0,worth())*k[2])}. Devi ${fmt(S.debt[i])}.`,btn('Chiedi 500 k€','loan '+i,debt()+500>worth()*k[2])+btn('Rimborsa fino a 500 k€','pay '+i,!S.debt[i]||S.m<Math.min(500,S.debt[i])))).join(''),
+()=>{const b=bilancio();return '<h3>Conto del mese · '+DIF[S.dif]+', '+SCN[S.sc][0]+'</h3>'+card('Utile netto '+fmt(b.net),`Incassi ${fmt(b.lordo)}<br>Personale −${fmt(b.staff)}<br>Manutenzione −${fmt(b.up)}<br>Merci dei negozi −${fmt(b.goods)}<br>Costi delle società −${fmt(b.soc)}<br>Spese legali −${fmt(b.leg)}<br>Interessi −${fmt(b.int)}<br>Rata prestiti −${fmt(S.debt.reduce((t,d,i)=>t+Math.min(d,S.rata[i]),0))} (restituzione, dalla cassa)<br>Imposte −${fmt(b.imp)}`,'')+(old().length?btn('Ristruttura '+old().length+' edifici: '+fmt(old().reduce((t,l)=>t+renov(l),0)),'fixall'):'')+'<h3>Città</h3>'+card('Stato delle città',CITY.map((q,c)=>S.lic[c]?`<b>${q[0]}</b>: abitanti ${pc(S.pop[c])}, benessere ${pc(BE[c])}, merci ${pc(SP[c])}, sindaco ${Math.round(S.sin[c])}%`+(missing(c).length?'. Mancano: '+missing(c).join(', '):''):'').filter(Boolean).join('<br>'),'')+newsCard()+card('Traguardi',achList(),'')+card('Classifica patrimoni',[['Tu',worth()],...S.rv.map((r,j)=>[RV[j][0],rvWorth(r)])].sort((a,b)=>b[1]-a[1]).map(q=>q[0]+': '+fmt(q[1])).join('<br>'),'')+card('Politica',`Elezioni tra ${S.el-S.t} mesi. `+(S.may>=0?'Sei sindaco di '+CITY[S.may][0]+'.':S.cand>=0?'Sei candidato a '+CITY[S.cand][0]+'.':'Non sei candidato.')+'<br>'+CITY.map((q,c)=>S.lic[c]?q[0]+`: consenso ${Math.round(S.cons[c])}%, rivale ${Math.round(S.riv[c])}%`:'').filter(Boolean).join('<br>'),'')+(S.req.length?card('Pratiche in corso',S.req.map(q=>GR[q.g][0]+' a '+CITY[q.c][0]+': '+q.n+(q.n>1?' mesi':' mese')).join('<br>'),''):'')+'<h3>Diario</h3>'+chart()+S.log.map(t=>`<p>${t}</p>`).join('')+'<h3>Nuova partita</h3>'+DIF.map((n,j)=>btn((nd==j?'● ':'')+n,'dif '+j)).join('')+SCN.map((n,j)=>btn((ns==j?'● ':'')+n[0]+': '+n[1],'scn '+j)).join('')+btn(rs?'Tocca ancora per cancellare tutto':'Nuova partita','new')+bestTxt()},resTab,saves];
+// demolizione (6% del costo base) più smaltimento, diverso per tipo; un cantiere costa la metà
+const WASTE={casa:4,neg:3,fab:15,hot:5,res:4,sci:6,staz:6,porto:10,aer:8,osp:8,scu:6,cin:4,par:2,spo:3};
+const demo=l=>{const b=B[l.k][1]*(l.w?.5:1);return[Math.round(b*.06),Math.round(b*WASTE[l.k]/100)]};
+let arm='',winNow=0;
+function showWin(){const t=$('tut');t.hidden=false;t.innerHTML=`<div class="c"><h3>🏆 Sei un magnate!</h3><p>Patrimonio ${fmt(worth())} al mese ${S.t}. Puoi continuare a giocare o ricominciare dal Diario.</p><button data-a="tut -1">Continua</button></div>`}
+const sure=(a,label,off,ask='Tocca ancora per confermare')=>btn(arm==a?ask:label,a,off);
+function demoBtn(l){const [d,w]=demo(l);return sure('demo '+pick.join(','),'Demolisci: −'+fmt(d+w),S.m<d+w,'Confermi? Spendi '+fmt(d+w))+`<p>Demolizione ${fmt(d)}, smaltimento ${fmt(w)}. Non incassi nulla.</p>`}
+// salvataggi: tre posti nel browser e un file da portare dove vuoi
+const slot=n=>{try{return JSON.parse(localStorage.getItem(SAVE+'_slot'+n))}catch(e){return null}};
+function clean(x){if(!x||typeof x.map!='object'||!x.map||!Array.isArray(x.own)||!Number.isFinite(x.m)||!Number.isFinite(x.t))return null;
+const f=fresh(),o={...f,...x},num=(v,d)=>Number.isFinite(v)?v:d;
+for(const [p,l] of Object.entries(o.map)){const [u,v]=p.split(',').map(Number);
+if(!/^\d+,\d+$/.test(p)||u>=COLS||v>=ROWS||!l||!Object.hasOwn(B,l.k))return null;l.w??=0;if(![l.w,l.p??0,l.m??1,l.a??0].every(Number.isFinite))return null;l.c=near(u,v)}
+for(const k of['rel','deal','sh','pt','cv','debt','rata','ci','pop'])o[k]=f[k].map((d,i)=>num(o[k]?.[i],d));
+o.rata=o.debt.map((d,i)=>d>0?(o.rata[i]>0?o.rata[i]:Math.ceil(d/36)):0);o.lic=CITY.map((_,i)=>i&&!o.lic?.[i]?0:1);o.mk=num(o.mk,1);o.w0=num(x.w0,fresh(x.sc==1||x.sc==2?x.sc:0,[0,1,2].includes(x.dif)?x.dif:1).w0);o.red=num(o.red,0);o.won=o.won?1:0;
+o.hist=Array.isArray(o.hist)?o.hist.filter(Number.isFinite).slice(-60):undefined;if(!o.hist?.length)delete o.hist;
+o.own=[...new Set(o.own.filter(i=>Number.isInteger(i)&&A[i]))];o.own.forEach(i=>{o.sh[i]=0;o.pt[i]=0});
+o.legal=(Array.isArray(o.legal)?o.legal:[]).filter(q=>q&&Number.isFinite(q.v)&&Number.isFinite(q.n));
+if(x.perm===undefined){o.perm={};CITY.forEach((_,c)=>{if(o.lic?.[c])for(const g in GR)o.perm[c+':'+g]=4})}
+o.perm=Object.fromEntries(Object.entries(o.perm||{}).filter(([k,v])=>/^\d+:\w+$/.test(k)&&CITY[k.split(':')[0]]&&Object.hasOwn(GR,k.split(':')[1])&&Number.isFinite(v)).map(([k,v])=>[k,Math.max(0,Math.min(99,v|0))]));
+o.req=(Array.isArray(o.req)?o.req:[]).filter(q=>q&&CITY[q.c]&&Object.hasOwn(GR,q.g)&&Number.isFinite(q.n)).map(q=>({c:q.c|0,g:q.g,n:Math.max(1,q.n|0)}));
+o.sin=CITY.map((_,i)=>Math.max(0,Math.min(100,num(o.sin?.[i],30))));
+o.may=Number.isInteger(o.may)&&CITY[o.may]&&o.lic[o.may]?o.may:-1;o.cand=Number.isInteger(o.cand)&&CITY[o.cand]&&o.lic[o.cand]?o.cand:-1;
+o.el=Math.max(o.t,num(o.el,30));o.scan=Math.max(0,num(o.scan,0));
+o.cons=CITY.map((_,i)=>Math.max(0,Math.min(100,num(o.cons?.[i],40))));o.riv=CITY.map((_,i)=>Math.max(35,Math.min(75,num(o.riv?.[i],45+(i*7)%21))));
+o.mal=o.mal&&Number.isFinite(o.mal.m)&&Number.isFinite(o.mal.n)?{m:Math.max(.5,Math.min(1,o.mal.m)),n:Math.max(0,Math.min(12,o.mal.n|0))}:{m:1,n:0};
+o.res=o.res&&Array.isArray(o.res.d)?{d:[...new Set(o.res.d.filter(k=>Object.hasOwn(RS,k)))],cur:o.res.cur&&Object.hasOwn(RS,o.res.cur.id)&&Number.isFinite(o.res.cur.n)?{id:o.res.cur.id,n:Math.max(1,o.res.cur.n|0)}:null}:{d:[],cur:null};
+o.ev=o.ev&&Object.hasOwn(EV,o.ev.id)?{id:o.ev.id,c:Math.max(0,Math.min(CITY.length-1,o.ev.c|0))}:null;o.rwon=o.rwon?1:0;
+const seen=new Set(o.own);o.rv=RV.map((_,j)=>{const r=Array.isArray(o.rv)?o.rv[j]:null;return{m:r&&Number.isFinite(r.m)?r.m:3000,own:(r&&Array.isArray(r.own)?r.own:[]).filter(i=>Number.isInteger(i)&&A[i]&&!seen.has(i)&&(seen.add(i),true)),ct:(r&&Array.isArray(r.ct)?r.ct:[j+1]).filter(c=>Number.isInteger(c)&&CITY[c])}});
+o.dif=[0,1,2].includes(o.dif)?o.dif:1;o.sc=[0,1,2].includes(o.sc)?o.sc:0;
+o.bon={lic:o.bon?.lic?1:0,res:o.bon?.res?1:0,int:o.bon?.int?1:0};o.ach=[...new Set((Array.isArray(o.ach)?o.ach:[]).filter(k=>ACH.some(a=>a[0]==k)))];
+o.news=o.news&&['boom','crisi'].includes(o.news.k)&&Number.isFinite(o.news.w)?{k:o.news.k,w:Math.max(1,Math.min(3,o.news.w|0)),d:Math.max(4,Math.min(8,num(o.news.d,5)|0)),f:o.news.f?1:0,r:o.news.r?1:0}:null;
+o.cyc=o.cyc&&['boom','crisi'].includes(o.cyc.k)&&Number.isFinite(o.cyc.n)?{k:o.cyc.k,n:Math.max(1,Math.min(8,o.cyc.n|0))}:null;
+const q=o.of;o.of=q&&A[q.i]&&Number.isFinite(q.p)&&Number.isFinite(q.e)?{i:+q.i,p:q.p,e:q.e}:null;
+o.log=(Array.isArray(o.log)?o.log:[]).map(t=>String(t).replace(/[<>&]/g,''));return o}
+function restore(x,from){const o=clean(x);if(!o){$('msg').textContent='Salvataggio non valido.';return}
+S=o;pick=null;fx=[];tab=0;log('Partita caricata da '+from)}
+function saves(){return '<h3>Salva e carica</h3>'+[1,2,3].map(n=>{const v=slot(n);return card('Posto '+n,v?`Mese ${+v.s.t}, patrimonio ${fmt(+v.w)}. Salvato il ${new Date(v.d).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'})}.`:'Vuoto.',
+(v?sure('save '+n,'Sovrascrivi'):btn('Salva qui','save '+n))+(v?sure('load '+n,'Carica'):''))}).join('')+
+card('File','Scarica la partita per conservarla o passarla a un altro dispositivo.',btn('Scarica file','exp')+btn('Carica da file','imp'))+card('Tutorial','Rivedi le istruzioni.',btn('Mostra','tut 0'))}
+const file=document.createElement('input');file.type='file';file.accept='.json,application/json';
+file.onchange=async()=>{const f=file.files[0];if(!f)return;let x=null;try{x=JSON.parse(await f.text())}catch(e){}file.value='';restore(x,'file');draw();redraw()};
+function draw(){RC=null;refresh();const net=bilancio().net,over=S.red>=3;
+$('top').innerHTML=[['Cassa',money(Math.min(0,S.m),fmt(S.m))],['Utile al mese',money(net)],['Patrimonio',fmt(worth())],['Debiti',money(-debt(),fmt(debt()))],['Mercato',(S.mk>1.05?'Boom':S.mk<.95?'Crisi':'Stabile')+(S.news?(S.news.k=='boom'?' ↗':' ↘'):'')],['Mese',S.t]].map(x=>`<div class="k"><small>${x[0]}</small><b>${x[1]}</b></div>`).join('');
+$('nav').innerHTML=['Zona','Società','Accordi','Banche','Diario','Ricerca','Salva'].map((n,i)=>`<button class="${i==tab?'on':''}" data-a="tab ${i}">${n}</button>`).join('');
+const sh=tab==0&&!!pick;$('main').className=sh?'sheet':'';$('main').innerHTML=(sh?'<button id="x" data-a="close">Chiudi ✕</button>':'')+evCard()+V[tab]();$('end').disabled=$('skip').disabled=over;
+if(over&&!BUF)$('msg').textContent='Bancarotta dopo 3 mesi in rosso. Ricomincia dal Diario.';
+try{localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){}}
+const noOffer=i=>{if(S.of&&S.of.i==i)S.of=null};
+function act(a,x){const i=+x;
+if(a!='new')rs=0;
+const key=a+' '+x,ok=arm==key;arm='';
+if((a=='demo'||a=='load'||(a=='save'&&slot(i)))&&!ok)arm=key;
+else if(a=='save'){try{localStorage.setItem(SAVE+'_slot'+i,JSON.stringify({s:S,w:worth(),d:Date.now()}));$('msg').textContent='Partita salvata nel posto '+i}catch(e){$('msg').textContent='Questo browser non permette di salvare: usa il file.'}}
+else if(a=='load')restore(slot(i)?.s,'posto '+i);
+else if(a=='exp'){const u=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'})),l=document.createElement('a');l.href=u;l.download='magnate-mese-'+S.t+'.json';l.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+else if(a=='imp')file.click();
+else if(a=='tab'){tab=i;if(!i)pick=null}
+else if(a=='close')pick=null;
+else if(a=='tut')return tutor(i);
+else if(a=='dif')nd=Math.max(0,Math.min(2,i));
+else if(a=='scn')ns=Math.max(0,Math.min(2,i));
+else if(a=='rep'){if(S.news&&!S.news.r&&S.m>=100){S.m-=100;S.news.r=1;log('Report riservato ottenuto')}}
+else if(a=='new'){if(rs){S=fresh(ns,nd);pick=null;rs=0;$('msg').textContent=''}else rs=1}
+else if(S.red>=3)return;
+else if(a=='lic'){S.m-=licCost(i);S.bon.lic=0;S.lic[i]=1;log('Sbarchi a '+CITY[i][0])}
+else if(a=='req'){const [c,g,f]=x.split('-'),pr=pcost(+c,g)*(+f?2:1);if(GR[g]&&S.lic[+c]&&S.m>=pr&&!preq(+c,g)){S.m-=pr;S.req.push({c:+c,g,n:S.may==+c||+f?1:hr('bur')?2:3});log('Pratica presentata: '+GR[g][0].toLowerCase()+' a '+CITY[+c][0])}}
+else if(a=='camp'){if(S.m>=100&&S.lic[i]&&S.cons[i]<100){S.m-=100;S.cons[i]=Math.min(100,S.cons[i]+8);log('Campagna elettorale a '+CITY[i][0])}}
+else if(a=='run'){if(S.m>=200&&S.lic[i]&&S.cand<0&&S.t>=S.el-6){S.m-=200;S.cand=i;log('Ti candidi a sindaco di '+CITY[i][0])}}
+else if(a=='mayor'){if(S.m>=50&&S.lic[i]){S.m-=50;S.sin[i]=Math.min(100,S.sin[i]+12);log('Incontro con il sindaco di '+CITY[i][0])}}
+else if(a=='build'&&reach(...pick)&&pq(pcity(...pick),grp(x))>0){S.perm[pcity(...pick)+':'+grp(x)]--;if(S.may==pcity(...pick))S.scan++;S.m-=cost(x);S.map[pick]={k:x,w:Math.max(1,B[x][3]-has(0)),p:cost(x),m:S.mk,c:near(...pick)};log('Aperto cantiere: '+B[x][0])}
+else if(a=='fix'){const l=S.map[pick];if(l&&S.m>=renov(l)){S.m-=renov(l);l.a=0;log('Ristrutturato '+B[l.k][0])}}
+else if(a=='fixall'){let n=0;for(const l of old().sort((a,b)=>eff(a)-eff(b)))if(S.m>=renov(l)){S.m-=renov(l);l.a=0;n++}log('Edifici ristrutturati: '+n)}
+else if(a=='inv'){if(S.m>=invest(i)){S.m-=invest(i);S.ci[i]=0;log('Investimento in '+A[i][0])}}
+else if(a=='demo'){const l=S.map[pick],c=l&&demo(l).reduce((p,q)=>p+q);if(l&&S.m>=c){S.m-=c;delete S.map[pick];log('Demolito '+B[l.k][0]+' ('+fmt(-c)+')')}}
+else if(a=='sell'&&S.map[pick]&&!INFRA.includes(S.map[pick].k)){const v=value(S.map[pick]);S.m+=v;log('Venduto per '+fmt(v));delete S.map[pick]}
+else if(a=='ev')evDo(i,false);
+else if(a=='rs'){const t=RS[x],c0=t&&!S.bon.res?t[2]:0;if(t&&!hr(x)&&!S.res.cur&&S.m>=c0){S.m-=c0;S.bon.res=0;S.res.cur={id:x,n:t[3]};log('Ricerca avviata: '+t[0])}}
+else if(a=='host'&&ow(i)>=0&&S.m>=hostile(i)){const j=ow(i),pr=hostile(i);S.m-=pr;S.rv[j].m+=pr;S.rv[j].own=S.rv[j].own.filter(n=>n!=i);S.own.push(i);S.sh[i]=0;S.pt[i]=0;log('Offerta ostile riuscita: '+A[i][0]+' è tua')}
+else if(a=='buy'&&ow(i)<0){S.m-=price(i);S.own.push(i);S.sh[i]=0;S.pt[i]=0;noOffer(i);log('Acquisita '+A[i][0])}
+else if(a=='sh'&&ow(i)<0){S.m-=quota(i);S.sh[i]=1;log('Quota 40% di '+A[i][0])}
+else if(a=='unsh'){S.m+=Math.round(resale(i)*.4);S.sh[i]=0;noOffer(i);log('Venduta quota di '+A[i][0])}
+else if(a=='pt'&&ow(i)<0){S.m-=Math.round(A[i][2]*5*S.mk);S.pt[i]=12;log('Partnership con '+A[i][0])}
+else if(a=='offer'){const o=S.of;S.m+=o.p;S.own=S.own.filter(n=>n!=o.i);S.sh[o.i]=0;S.of=null;log('Ceduta '+A[o.i][0]+' per '+fmt(o.p))}
+else if(a=='no'){S.of=null}
+else if(a=='drop'){S.m+=resale(i);S.own=S.own.filter(n=>n!=i);noOffer(i);log('Ceduta '+A[i][0])}
+else if(a=='dine'){S.m-=60;S.rel[i]=Math.min(100,S.rel[i]+(i==3?7:12));log('Cena con '+P[i][0])}
+else if(a=='deal'){S.m-=250;S.deal[i]=12;log('Accordo firmato con '+P[i][0])}
+else if(a=='loan'){S.m+=500;S.debt[i]+=500;S.rata[i]+=Math.ceil(500/36);log('Prestito da '+K[i][0])}
+else if(a=='pay'){const v=Math.min(500,S.debt[i]);S.m-=v;S.debt[i]-=v;if(!S.debt[i])S.rata[i]=0;log('Rata pagata a '+K[i][0])}
+draw()}
+document.body.onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.id=='end')return month();if(b.id=='skip')return skip();if(b.id=='zi'||b.id=='zo')return zoomTo(across+(b.id=='zi'?-2:2));act(...b.dataset.a.split(' '))};
+// avanza fino a 12 mesi e si ferma alla prima novità
+function skip(){if(S.ev||S.of){$('msg').textContent='Prima rispondi '+(S.ev?'alla scelta in sospeso':'all’offerta di acquisto (scheda Società)')+', oppure usa «Chiudi il mese».';return}
+const key=t=>t.replace(/^Mese \d+: /,''),again=/^(Benessere in calo|Attenzione)/,luck=/^(Festival|Controllo fiscale|Guasto|Bando)/,from=S.m;let n=0,stop=false,r;
+while(!stop&&n<12&&S.red<3){const seen=S.log.filter(t=>t.startsWith('Mese '+S.t+':')).map(t=>key(t).replace(/\d+/g,''));r=month();n++;
+stop=r.done.length>0||S.red>0||r.news.some(t=>!t.startsWith('Saldo')&&!luck.test(t)&&!(again.test(t)&&seen.includes(t.replace(/\d+/g,''))))}
+$('msg').textContent='Avanti di '+n+(n>1?' mesi':' mese')+', cassa '+(S.m>=from?'+':'')+fmt(S.m-from)+(r.done.length?'. Cantieri finiti: '+r.done.length:'')+'.\n'+$('msg').textContent}
+// mesi per recuperare la spesa, prima delle imposte e a mercato invariato
+const payback=(c,g,max)=>{const n=g>0?Math.ceil(c/g):0;return !n||n>(max||600)?(max?'non rientra in '+max+' mesi':'non rientra'):n+(n>1?' mesi':' mese')};
+function gain(k,x,y){const p=x+','+y;S.map[p]={k,w:0,a:0};refresh();const g=inc(k,x,y)*occ(k,x,y)*DM()-staff(k,x,y)-goods(k,x,y)-upkeep(k);delete S.map[p];refresh();return g}
+function month(){BUF=[];const net=bilancio().net;S.hist||=[worth()];S.m+=net;S.t++;
+S.debt=S.debt.map((d,i)=>{const q=Math.min(d,S.rata[i]);S.m-=q;if(d==q)S.rata[i]=0;return d-q});
+const done=[];Object.entries(S.map).forEach(([p,l])=>{if(l.w&&!--l.w)done.push(p);else if(!l.w)l.a=(l.a||0)+(hr('ener')?.6:1)});
+S.ci=S.ci.map((v,i)=>share(i)?v+1:0);
+const flee=[];CITY.forEach((q,c)=>{const t=.3+.7*BE[c],p0=S.pop[c];S.pop[c]=Math.max(.3,Math.min(1,p0+Math.max(-.04,Math.min(.04,t-p0))));if(t<p0-.01&&p0>.95)flee.push(q[0])});
+S.legal=S.legal.map(q=>({v:q.v,n:q.n-1})).filter(q=>q.n>0);
+const prat=[];S.req=S.req.filter(q=>{if(--q.n>0)return true;const ok=Math.random()<pchance(q.c),t=GR[q.g][0].toLowerCase()+' a '+CITY[q.c][0];if(ok)S.perm[q.c+':'+q.g]=pq(q.c,q.g)+4;prat.push('Pratica '+t+(ok?': approvata, 4 costruzioni.':': respinta. Puoi ripresentarla.'));return false});
+const nc=cnt().map(m=>Object.values(m).reduce((a,b)=>a+b,0));
+S.sin=S.sin.map((v,c)=>{if(!S.lic[c])return v;const d=(BE[c]-.7)*3;return Math.max(0,Math.min(100,v+(d>0?d*Math.min(1,nc[c]/4):d)))});
+// consenso dei cittadini: segue il benessere e gli abitanti
+S.cons=S.cons.map((v,c)=>S.lic[c]?v+(30+(100*BE[c]*(.5+.5*S.pop[c])-30)*Math.min(1,nc[c]/8)-v)*.1:v);S.scan=Math.max(0,S.scan-.5);
+if(S.may>=0){if(Math.random()<Math.min(.3,S.scan*.04)){const f=Math.round(120+S.scan*20);S.m-=f;S.cons[S.may]=Math.max(0,S.cons[S.may]-15);S.scan=0;prat.push('Inchiesta sugli appalti a '+CITY[S.may][0]+': multa '+fmt(f)+' e consenso in calo.')}
+if(S.cons[S.may]<15){prat.push('Sfiducia: vieni destituito da sindaco di '+CITY[S.may][0]+'.');S.may=-1;S.cand=-1}}
+if(S.t>=S.el){if(S.may>=0&&S.cand<0)S.cand=S.may;const c=S.cand;
+if(c>=0){const pw=Math.max(.05,Math.min(.95,.5+(S.cons[c]-S.riv[c]+(S.may==c?5:0))/100));if(Math.random()<pw){S.may=c;prat.push('ELEZIONI: sei sindaco di '+CITY[c][0]+'! Pratiche rapide e a costo ridotto per 4 anni.')}else{S.may=-1;S.cand=-1;prat.push('ELEZIONI: sconfitto a '+CITY[c][0]+'.')}}else S.may=-1;
+S.riv=S.riv.map(v=>Math.max(35,Math.min(75,v+(Math.random()-.5)*20)));S.el+=48}
+const down=[];let risk=0;for(const [p,l] of Object.entries(S.map)){if(l.w)continue;
+if(l.a>=COLLAPSE){const c=demo(l).reduce((x,y)=>x+y);S.m-=c;S.legal.push({v:Math.round(B[l.k][1]*.04),n:6});delete S.map[p];down.push(B[l.k][0]+' (macerie '+fmt(c)+')')}else if(l.a>=COLLAPSE-12)risk++}
+S.deal=S.deal.map(d=>Math.max(0,d-1));S.pt=S.pt.map(d=>Math.max(0,d-1));
+S.cv=S.cv.map(v=>Math.max(.7,Math.min(1.4,v+(1-v)*.15+(Math.random()-.5)*.25)));if(S.of&&!--S.of.e)S.of=null;
+const hl=A.map((_,i)=>i).filter(i=>S.own.includes(i)||S.sh[i]);
+if(!S.of&&hl.length&&Math.random()<.2){const i=hl[Math.random()*hl.length|0];S.of={i,p:Math.round(resale(i)*(S.own.includes(i)?1:.4)*(1.15+Math.random()*.25)),e:2};log('Offerta di acquisto per '+A[i][0])}
+// mercato: gli analisti annunciano boom o crisi con 3 mesi di anticipo, ma una volta su quattro è un falso allarme
+if(S.news){S.news.w--;if(S.news.w<=0){if(!S.news.f&&!S.cyc)S.cyc={k:S.news.k,n:S.news.d};S.news=null}}
+if(!S.news&&!S.cyc&&S.t>8&&Math.random()<.06){const k=Math.random()<.5?'boom':'crisi';S.news={k,w:3,d:4+(Math.random()*4|0),f:Math.random()<.25?1:0,r:0};prat.push('NOTIZIE: gli analisti prevedono '+(k=='boom'?'un boom':'una crisi')+' tra 3 mesi.')}
+let tg=1;if(S.cyc){tg=S.cyc.k=='boom'?1.25:.78;if(!--S.cyc.n)S.cyc=null}
+S.mk=Math.max(.75,Math.min(1.3,S.mk+(tg-S.mk)*(S.cyc?.35:.1)+(Math.random()-.5)*.1));
+S.red=S.m<0?S.red+1:0;
+if(flee.length)log('Benessere in calo a '+flee.join(', ')+': i cittadini cominciano ad andarsene.');
+if(risk)log('Attenzione: '+risk+' edifici a rischio crollo. Ristrutturali.');
+if(down.length)log('CROLLO: '+down.join(', ')+'. Partono spese legali per 6 mesi.');
+if(S.res.cur&&!--S.res.cur.n){S.res.d.push(S.res.cur.id);prat.push('Ricerca completata: '+RS[S.res.cur.id][0]+'.');S.res.cur=null}
+if(S.mal.n>0)S.mal.n--;
+S.rv.forEach((r,j)=>{r.m+=r.m*.006*[1,1.6,2.1][S.dif]+r.own.reduce((t,i)=>t+A[i][2]*.6,0)+r.ct.length*6;
+if(Math.random()<[.16,.08,.12][j]){const fr=A.map((_,i)=>i).filter(i=>!S.own.includes(i)&&!S.sh[i]&&!S.pt[i]&&ow(i)<0&&r.m>=full(i)*1.1);if(fr.length){const i=fr[Math.random()*fr.length|0];r.m-=full(i);r.own.push(i);prat.push(RV[j][0]+' ha acquisito '+A[i][0]+'.')}}
+if(Math.random()<.04){const fc=CITY.map((_,c)=>c).filter(c=>c&&!r.ct.includes(c)&&r.m>200);if(fc.length){const c=fc[Math.random()*fc.length|0];r.m-=150;r.ct.push(c);prat.push(RV[j][0]+' apre a '+CITY[c][0]+': pratiche più care e più concorrenza per i negozi.')}}});
+const lead=S.rv.find(r=>rvWorth(r)>=50000);if(lead&&!S.rwon){S.rwon=1;if(!S.won)prat.push(RV[S.rv.indexOf(lead)][0]+' ha raggiunto 50 milioni prima di te!')}
+if(S.ev){evDo(EV[S.ev.id].o.length-1,true)}
+if(!S.ev&&S.t>6&&Math.random()<.14){const el=Object.keys(EV).filter(k=>EV[k].ok());if(el.length){const id=el[Math.random()*el.length|0];S.ev={id,c:EV[id].pick?EV[id].pick():0};prat.push('NUOVA SCELTA: '+EV[id].t+' (vedi in alto).')}}
+ACH.forEach(a=>{if(!S.ach.includes(a[0])&&a[3]()){S.ach.push(a[0]);a[5]();prat.push('TRAGUARDO: '+a[1]+'! Premio: '+a[4]+'.')}});
+prat.forEach(t=>log(t));log('Saldo del mese '+fmt(net)+(S.m<0?'. Cassa in rosso!':''));
+if(Math.random()<.15){const e=[['Festival internazionale: incassi turistici extra',count('hot')*30+count('res')*80],['Controllo fiscale',-120],['Guasto negli impianti',-count('fab')*60],['Bando pubblico vinto',200]][Math.random()*4|0];if(e[1]){S.m+=e[1];log(e[0]+' ('+fmt(e[1])+')')}}
+if(worth()>=50000&&!S.won){S.won=1;winNow=1;saveBest();log(S.rwon?'Sei un magnate! Patrimonio oltre 50 milioni, anche se un rivale era arrivato prima.':'Sei un magnate! Patrimonio oltre 50 milioni, primo tra tutti i rivali.')}
+S.hist.push(Math.round(worth()));S.hist=S.hist.slice(-60);const news=BUF;BUF=null;monthFx(done);draw();if(winNow){winNow=0;showWin()}
+const head=news.filter(t=>t.startsWith('Saldo'));$('msg').textContent=[...head,...news.filter(t=>!t.startsWith('Saldo')).map(t=>'• '+t),...(S.red>=3?['Bancarotta dopo 3 mesi in rosso. Ricomincia dal Diario.']:[])].join('\n');return{done,news}}
+const TUT=[['Benvenuto, magnate','Parti con la cassa indicata in alto. Obiettivo: 50 M€ di patrimonio (cassa + edifici + società − debiti).'],['Costruire','Trascina la mappa, tocca una casella e scegli cosa costruire. I cantieri durano alcuni mesi, poi rendono ogni mese.'],['Portata','Costruisci entro 5 caselle da una città con licenza o entro 3 da un tuo edificio. Per espanderti compra nuove licenze.'],['Sinergie','Negozi in catena nella stessa città, al massimo 6 utili. Stazioni, porti e aeroporti non si vendono: si possono solo demolire. Due stazioni: ferrovia. Due porti (sulla spiaggia): rotte navali, fabbriche e negozi rendono di più. Due aeroporti: turismo.'],['Società e accordi','Acquisisci società, prendi quote del 40% o fai partnership. I prezzi oscillano: compra basso, vendi alto, e valuta le offerte dei fondi. Le cene con gli imprenditori abbassano i prezzi delle loro società; gli accordi danno +20% al loro settore.'],['Costi e imposte','Chiudi il mese per incassare. Ogni edificio ha costi di personale e manutenzione, e sull’utile paghi le imposte: il dettaglio è nel Diario.'],
+['Città e merci','Più palazzi hai, più servono negozi, stazioni, aeroporto, ospedali, scuole, cinema, campi sportivi e parcheggi. Il benessere decide gli abitanti, e gli abitanti le rendite. Senza porto, ferrovia o aeroporto i negozi ricevono poche merci, e le merci si pagano.'],
+['Permessi e politica','Per costruire serve il permesso del municipio: si chiede dalla casella (3 mesi, o urgente al doppio) e vale per 4 costruzioni di una categoria. La fiducia del sindaco aiuta l’approvazione. Ogni 4 anni ci sono le elezioni: se il consenso dei cittadini supera quello del rivale puoi diventare sindaco, con pratiche rapide ed economiche, ma attento alle inchieste.'],
+['Mercato e rivali','Gli analisti annunciano boom e crisi con 3 mesi di anticipo, ma una previsione su quattro è sbagliata. Tre rivali comprano società e aprono nelle tue città: puoi rilevare le loro società con un’offerta ostile. Ogni tanto arrivano scelte da prendere entro fine mese.'],
+['Crescere nel tempo','Gli edifici invecchiano: dopo un anno vanno ristrutturati, dopo 5 anni senza lavori crollano, con macerie da pagare e spese legali. Anche le società vanno rifinanziate. La ricerca dà miglioramenti permanenti e i traguardi danno premi.'],
+['Debiti','Le banche prestano e chiedono una rata ogni mese, ma gli interessi pesano: tre mesi in rosso e fallisci.']];
+function tutor(n){const t=$('tut');if(n<0||n>=TUT.length){t.hidden=true;try{localStorage.setItem(SAVE+'_tut','1')}catch(e){}return}t.hidden=false;
+t.innerHTML=`<div class="c"><h3>${TUT[n][0]} (${n+1}/${TUT.length})</h3><p>${TUT[n][1]}</p><button data-a="tut ${n+1}">${n==TUT.length-1?'Inizia':'Avanti'}</button><button data-a="tut -1">Salta</button></div>`}
+let drag=null;
+const zoom=()=>cv.clientWidth/(across*W),redraw=()=>{if(still)paint()};
+function goTo(i){const [mx,my]=mid(CITY[i][1],CITY[i][2]),z=zoom();camX=mx-cv.clientWidth/z/2;camY=my-cv.clientHeight/z/2;redraw()}
+function zoomTo(n,sx=cv.clientWidth/2,sy=cv.clientHeight/2){const z=zoom(),wx=camX+sx/z,wy=camY+sy/z;across=Math.max(7,Math.min(20,n));camX=wx-sx/zoom();camY=wy-sy/zoom();redraw()}
+cv.onwheel=e=>{e.preventDefault();const r=cv.getBoundingClientRect();zoomTo(across*Math.exp(e.deltaY*.0015),e.clientX-r.left,e.clientY-r.top)};
+const choose=h=>{pick=h;arm='';tab=0;draw()};
+cv.onkeydown=e=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+if(e.key=='+'||e.key=='-')return zoomTo(across+(e.key=='+'?-2:2));if(e.key=='Escape'){pick=null;return draw()}
+if(!d&&e.key!='Enter'&&e.key!=' ')return;e.preventDefault();const z=zoom();let h=pick;
+if(!h){const px=camX+cv.clientWidth/z/2,py=camY+cv.clientHeight/z/2;let best=1e9;for(let v=0;v<ROWS;v++)for(let u=0;u<COLS;u++){const [mx,my]=mid(u,v),q=Math.hypot(px-mx,py-my);if(q<best){best=q;h=[u,v]}}}
+else if(d)h=[Math.max(0,Math.min(COLS-1,h[0]+d[0])),Math.max(0,Math.min(ROWS-1,h[1]+d[1]))];
+choose(h);const [mx,my]=mid(...h);camX=mx-cv.clientWidth/z/2;camY=my-cv.clientHeight/z*.3;redraw()};
+const pts=new Map();let pinch=0;
+const gap=()=>{const [p,q]=[...pts.values()];return{d:Math.hypot(p[0]-q[0],p[1]-q[1])||1,x:(p[0]+q[0])/2,y:(p[1]+q[1])/2}};
+cv.onpointerdown=e=>{pts.set(e.pointerId,[e.clientX,e.clientY]);cv.setPointerCapture?.(e.pointerId);
+if(pts.size==1)drag={x:e.clientX,y:e.clientY,cx:camX,cy:camY,moved:0};else if(pts.size==2){drag=null;pinch=gap()}};
+cv.onpointermove=e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
+if(pts.size==2){const n=gap(),r=cv.getBoundingClientRect(),z=zoom(),wx=camX+(pinch.x-r.left)/z,wy=camY+(pinch.y-r.top)/z;
+across=Math.max(7,Math.min(20,across*pinch.d/n.d));camX=wx-(n.x-r.left)/zoom();camY=wy-(n.y-r.top)/zoom();pinch=n;return redraw()}
+if(!drag)return;const a=e.clientX-drag.x,b=e.clientY-drag.y;if(Math.hypot(a,b)>8)drag.moved=1;
+if(drag.moved){camX=drag.cx-a/zoom();camY=drag.cy-b/zoom();redraw()}};
+cv.onpointercancel=e=>{pts.delete(e.pointerId);drag=null};
+cv.onpointerup=e=>{pts.delete(e.pointerId);const was=drag;drag=null;if(!was||was.moved)return;const r=cv.getBoundingClientRect(),px=camX+(e.clientX-r.left)/zoom(),py=camY+(e.clientY-r.top)/zoom();
+let best=R,hit=null;for(let v=0;v<ROWS;v++)for(let u=0;u<COLS;u++){const [mx,my]=mid(u,v),d=Math.hypot(px-mx,py-my);if(d<best){best=d;hit=[u,v]}}
+if(hit){pick=hit;arm='';tab=0;draw();const over=e.clientY-innerHeight*.35;if(over>0)camY+=over/zoom();redraw()}};
+try{const o=clean(JSON.parse(localStorage.getItem(SAVE)));if(o)S=o}catch(e){}
+$('go').innerHTML=CITY.map((c,i)=>`<option value="${i}">📍 ${c[0]}</option>`).join('');
+$('go').onchange=e=>goTo(+e.target.value);
+document.body.addEventListener('click',redraw);
+draw();paint();goTo(0);if(!still)requestAnimationFrame(loop);addEventListener('resize',redraw);try{if(!localStorage.getItem(SAVE+'_tut'))tutor(0)}catch(e){}
+</script></body></html>
