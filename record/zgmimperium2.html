@@ -1384,8 +1384,9 @@ function checkDeath(){
     S.dead=S.turn;log('✝ L’Imperatore muore dopo '+(S.turn-S.emperor)+' giorni di regno.');
   }
   let e=$('score');if(!e){e=document.body.appendChild(document.createElement('div'));e.id='score'}
-  e.innerHTML='<div><h2>✝ Sei morto</h2><p>Sei morto, ma sei stato un grande imperatore: il tuo spirito rinascerà nell’epoca moderna.</p><button>Rinasci ai giorni nostri</button></div>';
-  e.style.display='flex';e.querySelector('button').onclick=()=>{location.href='zgmimperium3.html'};
+  e.innerHTML='<div><h2>✝ Sei morto</h2><p>Sei morto, ma sei stato un grande imperatore: il tuo spirito rinascerà nell’epoca moderna.</p><div class="acts" style="justify-content:center"><button>Rinasci ai giorni nostri</button><button id="deadnew">Nuova partita</button></div></div>';
+  e.style.display='flex';e.querySelector('button').onclick=()=>{location.href='imperium2.html'};
+  $('deadnew').onclick=()=>ask('Cancellare la partita e ricominciare?',()=>{newGame();closeWar();sel=null;centerOn(HOME.r);refresh();e.style.display='none'});
 }
 function checkEmperor(){
   if(S.emperor&&colonies()<RIVALS.length){S.emperor=0;S.pal=null;S.deleg=[];log('👑 Hai perso una colonia: l\'Impero si dissolve e il Palazzo Imperiale cade in rovina. Dovrai riconquistare tutte le città, avere un milione di fiorini e oltre 1000 soldati per ricostruirlo.');toast('L\'Impero è dissolto!');return}
